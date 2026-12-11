@@ -2,18 +2,21 @@ using FitCRModels;
 
 namespace FitCRController
 {
-    /// <summary>Controller for the routines, their exercises and the increases made to them.</summary>
+    /// <summary>Controlador de las rutinas, sus ejercicios y los aumentos de peso que se les hacen.</summary>
     public class RoutineController : BaseController
     {
         private readonly NotificationController notificationController;
 
+        /// <summary>Crea el controlador de rutinas.</summary>
+        /// <param name="informationService">Servicio con los datos de la aplicación.</param>
+        /// <param name="notificationController">Se usa para avisarle al usuario cuando le cambian la rutina.</param>
         public RoutineController(InformationService informationService, NotificationController notificationController)
             : base(informationService)
         {
             this.notificationController = notificationController;
         }
 
-        /// <summary>Gets the routines of a user, from the newest to the oldest.</summary>
+        /// <summary>Obtiene las rutinas de un usuario, de la más nueva a la más vieja.</summary>
         public List<Routine> GetRoutines(string userId)
         {
             return this.InformationService.Routines
@@ -22,22 +25,32 @@ namespace FitCRController
                 .ToList();
         }
 
+        /// <summary>Obtiene las últimas rutinas de un usuario.</summary>
+        /// <param name="userId">Identificador del usuario.</param>
+        /// <param name="count">Cantidad de rutinas que se quieren, 5 por defecto.</param>
+        /// <returns>Las rutinas más recientes.</returns>
         public List<Routine> GetLastRoutines(string userId, int count = 5)
         {
             return this.GetRoutines(userId).Take(count).ToList();
         }
 
+        /// <summary>Obtiene los ejercicios de una rutina.</summary>
+        /// <param name="routineId">Identificador de la rutina.</param>
+        /// <returns>La lista de ejercicios.</returns>
         public List<Exercise> GetExercises(string routineId)
         {
             return this.InformationService.Exercises.Where(e => e.RoutineId == routineId).ToList();
         }
 
+        /// <summary>Obtiene el nombre de un ejercicio. Si no existe, devuelve el identificador.</summary>
+        /// <param name="exerciseId">Identificador del ejercicio.</param>
+        /// <returns>El nombre del ejercicio.</returns>
         public string GetExerciseName(string exerciseId)
         {
             return this.InformationService.Exercises.FirstOrDefault(e => e.Id == exerciseId)?.Name ?? exerciseId;
         }
 
-        /// <summary>Gets all the increases made in the routines of a user, from the newest to the oldest.</summary>
+        /// <summary>Obtiene todos los aumentos hechos en las rutinas de un usuario, del más nuevo al más viejo.</summary>
         public List<RoutineIncrease> GetIncreases(string userId)
         {
             var routineIds = this.InformationService.Routines.Where(r => r.UserId == userId).Select(r => r.Id).ToHashSet();
@@ -47,7 +60,7 @@ namespace FitCRController
                 .ToList();
         }
 
-        /// <summary>Adds a routine for a user. If it succeded, the identifier of the new routine is in the result.</summary>
+        /// <summary>Agrega una rutina para un usuario. Si sale bien, el identificador de la rutina nueva viene en el resultado.</summary>
         public OperationResult AddRoutine(string trainerId, string userId, DateTime startDate, DateTime endDate)
         {
             var notAllowed = this.EnsureTrainer();
@@ -78,7 +91,7 @@ namespace FitCRController
             return OperationResult.Ok("Routine added.", id);
         }
 
-        /// <summary>Changes the dates of a routine.</summary>
+        /// <summary>Cambia las fechas de una rutina.</summary>
         public OperationResult UpdateRoutine(string routineId, DateTime startDate, DateTime endDate)
         {
             var notAllowed = this.EnsureTrainer();
@@ -104,7 +117,7 @@ namespace FitCRController
             return OperationResult.Ok("Routine updated.");
         }
 
-        /// <summary>Deletes a routine with its exercises and its increases.</summary>
+        /// <summary>Elimina una rutina junto con sus ejercicios y sus aumentos.</summary>
         public OperationResult DeleteRoutine(string routineId)
         {
             var notAllowed = this.EnsureTrainer();
@@ -126,7 +139,7 @@ namespace FitCRController
             return OperationResult.Ok("Routine deleted.");
         }
 
-        /// <summary>Adds an exercise to a routine. If it succeded, the identifier of the new exercise is in the result.</summary>
+        /// <summary>Agrega un ejercicio a una rutina. Si sale bien, el identificador del ejercicio nuevo viene en el resultado.</summary>
         public OperationResult AddExercise(string routineId, string name, int sets, int repetitions, double weight)
         {
             var notAllowed = this.EnsureTrainer();
@@ -152,7 +165,7 @@ namespace FitCRController
             return OperationResult.Ok("Exercise added.", id);
         }
 
-        /// <summary>Changes an exercise. If the new weight is higher than the old one, the increase is recorded.</summary>
+        /// <summary>Cambia un ejercicio. Si el peso nuevo es mayor que el anterior, se registra el aumento.</summary>
         public OperationResult UpdateExercise(string exerciseId, int sets, int repetitions, double weight)
         {
             var notAllowed = this.EnsureTrainer();
@@ -185,7 +198,7 @@ namespace FitCRController
             return OperationResult.Ok("Exercise updated.");
         }
 
-        /// <summary>Deletes an exercise with its increases.</summary>
+        /// <summary>Elimina un ejercicio junto con sus aumentos.</summary>
         public OperationResult DeleteExercise(string exerciseId)
         {
             var notAllowed = this.EnsureTrainer();

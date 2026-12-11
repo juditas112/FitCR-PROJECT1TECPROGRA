@@ -2,7 +2,7 @@ using FitCRModels;
 
 namespace FitCRController
 {
-    /// <summary>Controller for the visits of the users to the gym.</summary>
+    /// <summary>Controlador de las visitas de los usuarios al gimnasio.</summary>
     public class VisitController : BaseController
     {
         private const int VisitsForRest = 5;
@@ -12,6 +12,11 @@ namespace FitCRController
         private readonly GoalController goalController;
         private readonly BadgeController badgeController;
 
+        /// <summary>Crea el controlador.</summary>
+        /// <param name="informationService">Servicio con los datos de la aplicación.</param>
+        /// <param name="notificationController">Se usa para avisar que debe descansar.</param>
+        /// <param name="goalController">Se usa para revisar las metas de visitas.</param>
+        /// <param name="badgeController">Se usa para actualizar las insignias de la vergüenza.</param>
         public VisitController(InformationService informationService, NotificationController notificationController, GoalController goalController, BadgeController badgeController)
             : base(informationService)
         {
@@ -20,7 +25,9 @@ namespace FitCRController
             this.badgeController = badgeController;
         }
 
-        /// <summary>Gets the visits of a user, from the newest to the oldest.</summary>
+        /// <summary>Obtiene las visitas de un usuario, de la más nueva a la más vieja.</summary>
+        /// <param name="userId">Identificador del usuario.</param>
+        /// <returns>La lista de visitas.</returns>
         public List<Visit> GetVisits(string userId)
         {
             return this.InformationService.Visits
@@ -29,7 +36,9 @@ namespace FitCRController
                 .ToList();
         }
 
-        /// <summary>Registers the visit of a user for today. At 5 visits in the same week, a notification tells the user to rest.</summary>
+        /// <summary>Registra la visita de hoy de un usuario. Con 5 visitas en la misma semana se le avisa que descanse. Después revisa las metas y las insignias.</summary>
+        /// <param name="userId">Identificador del usuario.</param>
+        /// <returns>El resultado de la operación con el identificador de la visita.</returns>
         public OperationResult RegisterVisit(string userId)
         {
             if (!this.InformationService.Users.Any(u => u.Id == userId))

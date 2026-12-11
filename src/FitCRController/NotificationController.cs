@@ -3,18 +3,21 @@ using FitCRModels;
 
 namespace FitCRController
 {
-    /// <summary>Controller for the notifications timeline of the users and the trainers.</summary>
+    /// <summary>Controlador de la línea de tiempo de notificaciones de usuarios y entrenadores. Es el contexto del patrón Strategy: los avisos de los entrenadores salen de objetos ITrainerNotificationStrategy.</summary>
     public class NotificationController : BaseController
     {
-        private readonly List<ITrainerNotificationRule> rules;
+        private readonly List<ITrainerNotificationStrategy> strategies;
 
-        public NotificationController(InformationService informationService, IEnumerable<ITrainerNotificationRule> rules)
+        /// <summary>Crea el controlador con las estrategias que va a usar.</summary>
+        /// <param name="informationService">Datos compartidos del sistema.</param>
+        /// <param name="strategies">Una estrategia por cada tipo de aviso del entrenador, que recibe del cliente (ControllerContainer).</param>
+        public NotificationController(InformationService informationService, IEnumerable<ITrainerNotificationStrategy> strategies)
             : base(informationService)
         {
-            this.rules = rules.ToList();
+            this.strategies = strategies.ToList();
         }
 
-        /// <summary>Gets the timeline of a person, from the newest notification to the oldest.</summary>
+        /// <summary>Obtiene la línea de tiempo de una persona, de la notificación más nueva a la más vieja.</summary>
         public List<Notification> GetNotifications(string recipientId)
         {
             return this.InformationService.Notifications
@@ -24,18 +27,18 @@ namespace FitCRController
                 .ToList();
         }
 
-        /// <summary>Adds a notification to the timeline of a person and saves it.</summary>
+        /// <summary>Agrega una notificación a la línea de tiempo de una persona y la guarda.</summary>
         public void Add(string recipientId, string message)
         {
             this.AddWithoutSaving(recipientId, message);
             this.InformationService.Save(this.InformationService.Notifications);
         }
 
-        /// <summary>Creates the notices of a trainer using the rules. A notice is not created again if it already exists. Returns how many were created.</summary>
+        /// <summary>Crea los avisos de un entrenador usando las estrategias. Un aviso no se vuelve a crear si ya existe. Devuelve cuántos se crearon.</summary>
         public int GenerateTrainerNotifications(string trainerId)
         {
             var created = 0;
-            foreach (var message in this.rules.SelectMany(rule => rule.GetMessages(trainerId, this.InformationService)))
+            foreach (var message in this.strategies.SelectMany(strategy => strategy.GetMessages(trainerId, this.InformationService)))
             {
                 created += this.AddIfMissing(trainerId, message) ? 1 : 0;
             }

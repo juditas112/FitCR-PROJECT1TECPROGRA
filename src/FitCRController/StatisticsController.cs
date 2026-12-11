@@ -3,17 +3,22 @@ using FitCRModels.Enums;
 
 namespace FitCRController
 {
-    /// <summary>Controller for the statistics, calculated when the user asks for them. Only the basic user can see them.</summary>
+    /// <summary>Controlador de las estadísticas, que se calculan cuando el usuario las pide. Solo el usuario básico puede verlas.</summary>
     public class StatisticsController : BaseController
     {
         private const int RankingSize = 10;
 
+        /// <summary>Crea el controlador.</summary>
+        /// <param name="informationService">Servicio con los datos de la aplicación.</param>
         public StatisticsController(InformationService informationService)
             : base(informationService)
         {
         }
 
-        /// <summary>Checks that the person logged in can see the statistics and that the range of dates is valid.</summary>
+        /// <summary>Revisa que quien inició sesión pueda ver las estadísticas y que el rango de fechas sea válido.</summary>
+        /// <param name="from">Fecha inicial.</param>
+        /// <param name="to">Fecha final.</param>
+        /// <returns>El resultado de la validación.</returns>
         public OperationResult Validate(DateTime from, DateTime to)
         {
             if (this.InformationService.CurrentPerson?.Role != Role.BasicUser)
@@ -24,7 +29,11 @@ namespace FitCRController
             return from.Date > to.Date ? OperationResult.Fail("The first date cannot be after the last date.") : OperationResult.Ok(string.Empty);
         }
 
-        /// <summary>Gets how the weight, body fat and muscle mass of a user changed in a range of dates. The changes are zero if there are less than two measurements.</summary>
+        /// <summary>Calcula cómo cambiaron el peso, la grasa y la masa muscular de un usuario en un rango de fechas. Los cambios son cero si hay menos de dos mediciones.</summary>
+        /// <param name="userId">Identificador del usuario.</param>
+        /// <param name="from">Fecha inicial.</param>
+        /// <param name="to">Fecha final.</param>
+        /// <returns>El resumen del progreso.</returns>
         public ProgressSummary GetProgress(string userId, DateTime from, DateTime to)
         {
             var summary = new ProgressSummary
@@ -52,7 +61,11 @@ namespace FitCRController
             return summary;
         }
 
-        /// <summary>Gets the measurements of a user in a range of dates, from the oldest to the newest.</summary>
+        /// <summary>Obtiene las mediciones de un usuario en un rango de fechas, de la más vieja a la más nueva.</summary>
+        /// <param name="userId">Identificador del usuario.</param>
+        /// <param name="from">Fecha inicial.</param>
+        /// <param name="to">Fecha final.</param>
+        /// <returns>La lista de mediciones.</returns>
         public List<Measurement> GetMeasurementsInRange(string userId, DateTime from, DateTime to)
         {
             return this.InformationService.Measurements
@@ -61,7 +74,11 @@ namespace FitCRController
                 .ToList();
         }
 
-        /// <summary>Gets how many visits a user had in each week of a range of dates. The key is the Monday of the week.</summary>
+        /// <summary>Calcula cuántas visitas tuvo un usuario en cada semana de un rango. La llave es el lunes de la semana.</summary>
+        /// <param name="userId">Identificador del usuario.</param>
+        /// <param name="from">Fecha inicial.</param>
+        /// <param name="to">Fecha final.</param>
+        /// <returns>Una pareja de lunes y cantidad de visitas por semana.</returns>
         public List<KeyValuePair<DateTime, int>> GetWeeklyVisits(string userId, DateTime from, DateTime to)
         {
             var visits = this.InformationService.Visits
@@ -78,7 +95,10 @@ namespace FitCRController
             return weeks;
         }
 
-        /// <summary>Gets the 10 users with the most visits in a range of dates.</summary>
+        /// <summary>Obtiene los 10 usuarios con más visitas en un rango de fechas.</summary>
+        /// <param name="from">Fecha inicial.</param>
+        /// <param name="to">Fecha final.</param>
+        /// <returns>El ranking de los más constantes.</returns>
         public List<RankingEntry> GetTopVisitors(DateTime from, DateTime to)
         {
             return this.BuildRanking(from, to)
@@ -88,7 +108,10 @@ namespace FitCRController
                 .ToList();
         }
 
-        /// <summary>Gets the 10 users with the fewest visits in a range of dates.</summary>
+        /// <summary>Obtiene los 10 usuarios con menos visitas en un rango de fechas.</summary>
+        /// <param name="from">Fecha inicial.</param>
+        /// <param name="to">Fecha final.</param>
+        /// <returns>El ranking de los más ausentes.</returns>
         public List<RankingEntry> GetTopAbsent(DateTime from, DateTime to)
         {
             return this.BuildRanking(from, to)

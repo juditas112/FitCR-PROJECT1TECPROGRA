@@ -4,20 +4,24 @@ using FitCRModels.Enums;
 
 namespace FitCRController
 {
-    /// <summary>Controller for the goals of the users. How each type of goal is reached is defined by the rules.</summary>
+    /// <summary>Controlador de las metas de los usuarios. Es el contexto del patrón Strategy: guarda las estrategias de metas por medio de la interfaz IGoalStrategy y les delega cómo se cumple cada tipo de meta.</summary>
     public class GoalController : BaseController
     {
         private readonly BadgeController badgeController;
-        private readonly List<IGoalRule> rules;
+        private readonly List<IGoalStrategy> strategies;
 
-        public GoalController(InformationService informationService, BadgeController badgeController, IEnumerable<IGoalRule> rules)
+        /// <summary>Crea el controlador con las estrategias que va a usar.</summary>
+        /// <param name="informationService">Datos compartidos del sistema.</param>
+        /// <param name="badgeController">Se usa para dar la insignia de logro cuando se cumple una meta.</param>
+        /// <param name="strategies">Una estrategia por cada tipo de meta, que recibe del cliente (ControllerContainer).</param>
+        public GoalController(InformationService informationService, BadgeController badgeController, IEnumerable<IGoalStrategy> strategies)
             : base(informationService)
         {
             this.badgeController = badgeController;
-            this.rules = rules.ToList();
+            this.strategies = strategies.ToList();
         }
 
-        /// <summary>Gets the goals of a user, the ones with the closest deadline first.</summary>
+        /// <summary>Obtiene las metas de un usuario, primero las de fecha límite más cercana.</summary>
         public List<Goal> GetGoals(string userId)
         {
             return this.InformationService.Goals
@@ -26,18 +30,21 @@ namespace FitCRController
                 .ToList();
         }
 
-        /// <summary>Gets the types of goal that can be created, with the name to show.</summary>
+        /// <summary>Obtiene los tipos de meta que se pueden crear, con el nombre para mostrar.</summary>
         public List<KeyValuePair<GoalType, string>> GetGoalTypes()
         {
-            return this.rules.Select(rule => new KeyValuePair<GoalType, string>(rule.GoalType, rule.DisplayName)).ToList();
+            return this.strategies.Select(strategy => new KeyValuePair<GoalType, string>(strategy.GoalType, strategy.DisplayName)).ToList();
         }
 
+        /// <summary>Obtiene el nombre para mostrar de un tipo de meta. Si no hay estrategia para ese tipo, devuelve el nombre del enum.</summary>
+        /// <param name="type">Tipo de meta.</param>
+        /// <returns>El nombre para mostrar.</returns>
         public string GetGoalTypeName(GoalType type)
         {
-            return this.GetRule(type)?.DisplayName ?? type.ToString();
+            return this.GetStrategy(type)?.DisplayName ?? type.ToString();
         }
 
-        /// <summary>Adds a goal for a user.</summary>
+        /// <summary>Agrega una meta para un usuario.</summary>
         public OperationResult AddGoal(string userId, GoalType type, double targetValue, DateTime deadline)
         {
             if (!this.InformationService.Users.Any(u => u.Id == userId))
@@ -45,7 +52,7 @@ namespace FitCRController
                 return OperationResult.Fail("The user does not exist.");
             }
 
-            if (this.GetRule(type) == null)
+            if (this.GetStrategy(type) == null)
             {
                 return OperationResult.Fail("This type of goal is not available.");
             }
@@ -67,7 +74,7 @@ namespace FitCRController
             return OperationResult.Ok("Goal added.", id);
         }
 
-        /// <summary>Checks the open goals of a user. The ones that were reached are marked and their badge is given. Returns the goals reached in this check.</summary>
+        /// <summary>Revisa las metas abiertas de un usuario. Marca las que se cumplieron y da su insignia. Devuelve las metas que se cumplieron en esta revisión.</summary>
         public List<Goal> EvaluateGoals(string userId)
         {
             var achieved = this.InformationService.Goals
@@ -79,20 +86,20 @@ namespace FitCRController
             {
                 achieved.ForEach(goal => goal.IsAchieved = true);
                 this.InformationService.Save(this.InformationService.Goals);
-                achieved.ForEach(goal => this.badgeController.AwardAchievementBadge(goal.UserId, this.GetRule(goal.GoalType)!.BadgeName));
+                achieved.ForEach(goal => this.badgeController.AwardAchievementBadge(goal.UserId, this.GetStrategy(goal.GoalType)!.BadgeName));
             }
 
             return achieved;
         }
 
-        private IGoalRule? GetRule(GoalType type)
+        private IGoalStrategy? GetStrategy(GoalType type)
         {
-            return this.rules.FirstOrDefault(rule => rule.GoalType == type);
+            return this.strategies.FirstOrDefault(strategy => strategy.GoalType == type);
         }
 
         private bool IsReached(Goal goal)
         {
-            return this.GetRule(goal.GoalType)?.IsReached(goal, this.InformationService) ?? false;
+            return this.GetStrategy(goal.GoalType)?.IsReached(goal, this.InformationService) ?? false;
         }
     }
 }

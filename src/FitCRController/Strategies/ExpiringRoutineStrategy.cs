@@ -1,12 +1,13 @@
 using FitCRController.Abstractions;
 
-namespace FitCRController.Rules
+namespace FitCRController.Strategies
 {
-    /// <summary>Notice for the trainer when a routine expires in the next 7 days.</summary>
-    public class ExpiringRoutineRule : ITrainerNotificationRule
+    /// <summary>Estrategia concreta de avisos del entrenador. Avisa cuando una rutina vence en los próximos 7 días.</summary>
+    public class ExpiringRoutineStrategy : ITrainerNotificationStrategy
     {
         private const int WarningDays = 7;
 
+        /// <summary>Crea los mensajes para el entrenador. Recibe el identificador del entrenador y el servicio de información con los datos.</summary>
         public IEnumerable<string> GetMessages(string trainerId, InformationService informationService)
         {
             var today = DateTime.Today;

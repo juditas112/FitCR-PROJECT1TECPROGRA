@@ -419,7 +419,6 @@ E0423,R141,Dominadas,5,10,50
 E0424,R142,Prensa de pierna,5,8,42.5
 E0425,R142,Peso muerto,3,8,15
 E0426,R142,Plancha,4,12,40
-E0427,R143,Zancadas,4,15,42.5
 E0428,R143,Sentadilla,4,12,42.5
 E0429,R143,Press de banca,5,10,42.5
 E0430,R144,Hip thrust,4,15,30
@@ -689,3 +688,6 @@ E0693,R231,Extension de triceps,3,12,30
 E0694,R045,Press de banca,20,100,500
 E0695,R045,jalon de pecho,20,100,500
 E0696,R232,dominadas,3,10,2
+E0697,R143,Zancadas,2,15,42.5
+E0698,R143,Zancadas,4,15,42.5
+E0699,R143,jalon de pecho,4,8,20

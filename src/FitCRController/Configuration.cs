@@ -2,7 +2,7 @@ using FitCRModels;
 
 namespace FitCRController
 {
-    /// <summary>Static class for the application configuration settings.</summary>
+    /// <summary>Clase estática con la configuración de la aplicación, por ejemplo dónde están los archivos.</summary>
     public static class Configuration
     {
         private const string FilesFolderName = "Files";
@@ -24,9 +24,11 @@ namespace FitCRController
             { typeof(Notification), "notifications.csv" },
         };
 
+        /// <summary>Ruta de la carpeta donde están los archivos csv.</summary>
         public static string FilesFolder => FilesFolderPath;
 
-        /// <summary>Gets the path of the file that stores a type.</summary>
+        /// <summary>Obtiene la ruta del archivo donde se guarda un tipo de dato.</summary>
+        /// <returns>La ruta completa del archivo.</returns>
         public static string GetFilePath<T>()
         {
             return Path.Combine(FilesFolderPath, FileNames[typeof(T)]);

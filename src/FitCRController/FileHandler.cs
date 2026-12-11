@@ -3,13 +3,15 @@ using System.Reflection;
 
 namespace FitCRController
 {
-    /// <summary>Implementation for <see cref="IDataHandler"/> that handles the data operations using csv files.</summary>
+    /// <summary>Implementación de IDataHandler que carga y guarda los datos en archivos csv. Usa reflexión para crear los objetos de cualquier tipo a partir de cada línea.</summary>
     public class FileHandler : IDataHandler
     {
-        /// <summary>Gets the errors found in the last load operation.</summary>
+        /// <summary>Errores encontrados en la última carga, por ejemplo líneas que no se pudieron leer.</summary>
         public List<string> Errors { get; } = new List<string>();
 
-        /// <summary>Loads the data.</summary>
+        /// <summary>Carga los datos de un archivo csv. Salta la primera línea (encabezado) y las líneas dañadas, anotando el error de cada una.</summary>
+        /// <param name="filename">Ruta del archivo csv.</param>
+        /// <returns>La lista de objetos creados, vacía si el archivo no existe.</returns>
         public List<T> LoadData<T>(string filename)
         {
             this.Errors.Clear();
@@ -53,7 +55,10 @@ namespace FitCRController
             return data;
         }
 
-        /// <summary>Saves the data.</summary>
+        /// <summary>Guarda los datos en un archivo csv, conservando el encabezado que ya tenía.</summary>
+        /// <param name="filename">Ruta del archivo csv.</param>
+        /// <param name="data">Lista a guardar.</param>
+        /// <returns>True si se pudo guardar.</returns>
         public bool SaveData<T>(string filename, List<T> data)
         {
             if (string.IsNullOrWhiteSpace(filename) || data == null)

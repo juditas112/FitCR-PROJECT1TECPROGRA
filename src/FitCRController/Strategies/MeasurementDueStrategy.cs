@@ -1,13 +1,14 @@
 using FitCRController.Abstractions;
 
-namespace FitCRController.Rules
+namespace FitCRController.Strategies
 {
-    /// <summary>Notice for the trainer when the next measurement of a user is close. It is due 30 days after the last one.</summary>
-    public class MeasurementDueRule : ITrainerNotificationRule
+    /// <summary>Estrategia concreta de avisos del entrenador. Avisa cuando se acerca la próxima medición de un usuario, que le toca 30 días después de la última.</summary>
+    public class MeasurementDueStrategy : ITrainerNotificationStrategy
     {
         private const int IntervalDays = 30;
         private const int WarningDays = 5;
 
+        /// <summary>Crea los mensajes para el entrenador. Recibe el identificador del entrenador y el servicio de información con los datos.</summary>
         public IEnumerable<string> GetMessages(string trainerId, InformationService informationService)
         {
             var limit = DateTime.Today.AddDays(WarningDays);

@@ -4,20 +4,24 @@ using FitCRModels.Enums;
 
 namespace FitCRController
 {
-    /// <summary>Controller for the badges of the users, the ones for achievements and the badges of shame.</summary>
+    /// <summary>Controlador de las insignias de los usuarios, tanto las de logro como las de la vergüenza. Es el contexto del patrón Strategy: las insignias de la vergüenza salen de objetos IShameBadgeStrategy.</summary>
     public class BadgeController : BaseController
     {
         private readonly NotificationController notificationController;
-        private readonly List<IShameBadgeRule> rules;
+        private readonly List<IShameBadgeStrategy> strategies;
 
-        public BadgeController(InformationService informationService, NotificationController notificationController, IEnumerable<IShameBadgeRule> rules)
+        /// <summary>Crea el controlador con las estrategias que va a usar.</summary>
+        /// <param name="informationService">Datos compartidos del sistema.</param>
+        /// <param name="notificationController">Se usa para avisarle al usuario cuando recibe una insignia.</param>
+        /// <param name="strategies">Una estrategia por cada insignia de la vergüenza, que recibe del cliente (ControllerContainer).</param>
+        public BadgeController(InformationService informationService, NotificationController notificationController, IEnumerable<IShameBadgeStrategy> strategies)
             : base(informationService)
         {
             this.notificationController = notificationController;
-            this.rules = rules.ToList();
+            this.strategies = strategies.ToList();
         }
 
-        /// <summary>Gets the badges of a user, from the newest to the oldest.</summary>
+        /// <summary>Obtiene las insignias de un usuario, de la más nueva a la más vieja.</summary>
         public List<Badge> GetBadges(string userId)
         {
             return this.InformationService.Badges
@@ -27,7 +31,7 @@ namespace FitCRController
                 .ToList();
         }
 
-        /// <summary>Gives a badge of achievement to a user. A user gets each of these badges only once.</summary>
+        /// <summary>Le da una insignia de logro a un usuario. Cada usuario recibe cada una de estas insignias una sola vez.</summary>
         public void AwardAchievementBadge(string userId, string badgeName)
         {
             if (this.HasBadge(userId, badgeName))
@@ -40,13 +44,13 @@ namespace FitCRController
             this.notificationController.Add(userId, $"Has ganado la insignia: {badgeName}");
         }
 
-        /// <summary>Recalculates the badges of shame using the rules. The new ones are given and the ones that are not valid anymore are removed.</summary>
+        /// <summary>Recalcula las insignias de la vergüenza usando las estrategias. Da las nuevas y quita las que ya no corresponden.</summary>
         public void RefreshShameBadges()
         {
-            var shouldHave = this.rules
-                .SelectMany(rule => rule.GetUserIds(this.InformationService).Select(userId => (UserId: userId, Name: rule.BadgeName)))
+            var shouldHave = this.strategies
+                .SelectMany(strategy => strategy.GetUserIds(this.InformationService).Select(userId => (UserId: userId, Name: strategy.BadgeName)))
                 .ToHashSet();
-            var shameNames = this.rules.Select(rule => rule.BadgeName).ToHashSet();
+            var shameNames = this.strategies.Select(strategy => strategy.BadgeName).ToHashSet();
 
             var removed = this.InformationService.Badges.RemoveAll(b =>
                 b.BadgeType == BadgeType.Shame && shameNames.Contains(b.Name) && !shouldHave.Contains((b.UserId, b.Name)));

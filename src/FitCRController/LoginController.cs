@@ -2,15 +2,20 @@ using FitCRModels;
 
 namespace FitCRController
 {
-    /// <summary>Controller for the login operations.</summary>
+    /// <summary>Controlador del inicio y cierre de sesión.</summary>
     public class LoginController : BaseController
     {
+        /// <summary>Crea el controlador.</summary>
+        /// <param name="informationService">Servicio con los datos de la aplicación.</param>
         public LoginController(InformationService informationService)
             : base(informationService)
         {
         }
 
-        /// <summary>Logs in a user or a trainer with the username or the email. Returns true if the credentials are valid.</summary>
+        /// <summary>Inicia sesión de un usuario o de un entrenador con el nombre de usuario o el correo.</summary>
+        /// <param name="usernameOrEmail">Nombre de usuario o correo.</param>
+        /// <param name="password">Contraseña.</param>
+        /// <returns>True si las credenciales son válidas.</returns>
         public bool Login(string usernameOrEmail, string password)
         {
             if (string.IsNullOrWhiteSpace(usernameOrEmail) || string.IsNullOrWhiteSpace(password))
@@ -31,6 +36,7 @@ namespace FitCRController
             return person != null;
         }
 
+        /// <summary>Cierra la sesión de la persona actual.</summary>
         public void Logout()
         {
             this.InformationService.CurrentPerson = null;

@@ -2,18 +2,23 @@ using FitCRModels;
 
 namespace FitCRController
 {
-    /// <summary>Controller for the body measurements of the users.</summary>
+    /// <summary>Controlador de las mediciones corporales de los usuarios.</summary>
     public class MeasurementController : BaseController
     {
         private readonly GoalController goalController;
 
+        /// <summary>Crea el controlador.</summary>
+        /// <param name="informationService">Servicio con los datos de la aplicación.</param>
+        /// <param name="goalController">Se usa para revisar las metas cuando hay una medición nueva.</param>
         public MeasurementController(InformationService informationService, GoalController goalController)
             : base(informationService)
         {
             this.goalController = goalController;
         }
 
-        /// <summary>Gets the measurements of a user, from the newest to the oldest.</summary>
+        /// <summary>Obtiene las mediciones de un usuario, de la más nueva a la más vieja.</summary>
+        /// <param name="userId">Identificador del usuario.</param>
+        /// <returns>La lista de mediciones.</returns>
         public List<Measurement> GetMeasurements(string userId)
         {
             return this.InformationService.Measurements
@@ -22,7 +27,13 @@ namespace FitCRController
                 .ToList();
         }
 
-        /// <summary>Adds a measurement. If it is the newest one the weight of the user is updated, and then the goals are checked.</summary>
+        /// <summary>Agrega una medición. Si es la más nueva se actualiza el peso del usuario y después se revisan sus metas. Solo un entrenador puede hacerlo.</summary>
+        /// <param name="userId">Identificador del usuario medido.</param>
+        /// <param name="date">Fecha de la medición.</param>
+        /// <param name="weight">Peso en kilogramos.</param>
+        /// <param name="bodyFat">Porcentaje de grasa corporal.</param>
+        /// <param name="muscleMass">Masa muscular en kilogramos.</param>
+        /// <returns>El resultado de la operación con el identificador creado.</returns>
         public OperationResult AddMeasurement(string userId, DateTime date, double weight, double bodyFat, double muscleMass)
         {
             var notAllowed = this.EnsureTrainer();

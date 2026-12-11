@@ -1,15 +1,17 @@
 using FitCRController.Abstractions;
 
-namespace FitCRController.Rules
+namespace FitCRController.Strategies
 {
-    /// <summary>Badge of shame for the 10 users with the fewest visits in the last 30 days.</summary>
-    public class FewVisitsRule : IShameBadgeRule
+    /// <summary>Estrategia concreta de insignias de la vergüenza. Insignia para los 10 usuarios con menos visitas en los últimos 30 días.</summary>
+    public class FewVisitsStrategy : IShameBadgeStrategy
     {
         private const int WindowDays = 30;
         private const int RankingSize = 10;
 
+        /// <summary>Nombre de la insignia que da esta estrategia.</summary>
         public string BadgeName => "Top 10 con menos visitas";
 
+        /// <summary>Busca los identificadores de los usuarios que merecen la insignia en este momento.</summary>
         public IEnumerable<string> GetUserIds(InformationService informationService)
         {
             var since = DateTime.Today.AddDays(-WindowDays);

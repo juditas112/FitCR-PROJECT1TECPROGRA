@@ -1,10 +1,12 @@
 namespace FitCRModels.Enums
 {
-    /// <summary>Standarizes the roles of the users in the application.</summary>
+    /// <summary>Define los roles que existen en la aplicación.</summary>
     public enum Role
     {
+        /// <summary>Usuario que sigue sus rutinas.</summary>
         BasicUser = 0,
 
+        /// <summary>Entrenador que atiende a los usuarios.</summary>
         Trainer = 1
     }
 }
