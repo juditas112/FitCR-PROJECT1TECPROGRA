@@ -1,0 +1,48 @@
+@page "/"
+@inject ControllerContainer Controllers
+@inject NavigationManager Navigation
+
+@* Pantalla de inicio de sesión. Según el rol, manda a la persona a su menú. *@
+<PageTitle>Fit.CR - Inicio de sesión</PageTitle>
+
+<section class="card narrow">
+    <h1>Inicio de sesión</h1>
+
+    <form @onsubmit="SignIn">
+        <label>Usuario o correo
+            <input @bind="username" autocomplete="username" />
+        </label>
+
+        <label>Contraseña
+            <input type="password" @bind="password" autocomplete="current-password" />
+        </label>
+
+        @if (error.Length > 0)
+        {
+            <p class="msg error">@error</p>
+        }
+
+        <div class="actions">
+            <button type="submit">Entrar</button>
+            <a class="button secondary" href="registro">Registrarse</a>
+        </div>
+    </form>
+</section>
+
+@code {
+    private string username = string.Empty;
+    private string password = string.Empty;
+    private string error = string.Empty;
+
+    private void SignIn()
+    {
+        if (!Controllers.Login.Login(username, password))
+        {
+            error = "Usuario o contraseña incorrectos.";
+            return;
+        }
+
+        var role = Controllers.InformationService.CurrentPerson?.Role;
+        Navigation.NavigateTo(role == Role.Trainer ? "entrenador" : "usuario");
+    }
+}

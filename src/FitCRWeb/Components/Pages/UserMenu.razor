@@ -1,0 +1,35 @@
+@page "/usuario"
+@inject ControllerContainer Controllers
+@inject NavigationManager Navigation
+
+@* Menú del usuario básico. Por ahora solo muestra el nombre; las pestañas se agregan en las siguientes historias. *@
+<PageTitle>Fit.CR - Menú del usuario</PageTitle>
+
+@if (user != null)
+{
+    <section class="card">
+        <h1>@user.Name @user.LastName</h1>
+        <div class="actions">
+            <button type="button" @onclick="SignOut">Cerrar sesión</button>
+        </div>
+    </section>
+}
+
+@code {
+    private BasicUser? user;
+
+    protected override void OnInitialized()
+    {
+        user = Controllers.InformationService.CurrentPerson as BasicUser;
+        if (user == null)
+        {
+            Navigation.NavigateTo("");
+        }
+    }
+
+    private void SignOut()
+    {
+        Controllers.Login.Logout();
+        Navigation.NavigateTo("");
+    }
+}

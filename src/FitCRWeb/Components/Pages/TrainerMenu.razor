@@ -1,0 +1,35 @@
+@page "/entrenador"
+@inject ControllerContainer Controllers
+@inject NavigationManager Navigation
+
+@* Menú del entrenador. Por ahora solo muestra el nombre; lo demás se agrega en las siguientes historias. *@
+<PageTitle>Fit.CR - Menú del entrenador</PageTitle>
+
+@if (trainer != null)
+{
+    <section class="card">
+        <h1>@trainer.Name @trainer.LastName</h1>
+        <div class="actions">
+            <button type="button" @onclick="SignOut">Cerrar sesión</button>
+        </div>
+    </section>
+}
+
+@code {
+    private Trainer? trainer;
+
+    protected override void OnInitialized()
+    {
+        trainer = Controllers.InformationService.CurrentPerson as Trainer;
+        if (trainer == null)
+        {
+            Navigation.NavigateTo("");
+        }
+    }
+
+    private void SignOut()
+    {
+        Controllers.Login.Logout();
+        Navigation.NavigateTo("");
+    }
+}

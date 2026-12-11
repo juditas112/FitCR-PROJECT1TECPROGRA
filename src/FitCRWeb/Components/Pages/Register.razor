@@ -1,0 +1,52 @@
+@page "/registro"
+@inject ControllerContainer Controllers
+
+@* Pantalla para registrar un usuario básico nuevo. *@
+<PageTitle>Fit.CR - Registro</PageTitle>
+
+<section class="card narrow">
+    <h1>Registro de usuario</h1>
+
+    <form @onsubmit="Save">
+        <label>Nombre <input @bind="name" /></label>
+        <label>Apellidos <input @bind="lastName" /></label>
+        <label>Correo <input type="email" @bind="email" /></label>
+        <label>Teléfono <input @bind="phone" /></label>
+        <label>Usuario <input @bind="username" /></label>
+        <label>Contraseña <input type="password" @bind="password" /></label>
+        <label>Fecha de nacimiento <input type="date" @bind="birthDate" /></label>
+        <label>Peso (kg) <input type="number" step="0.1" @bind="weight" /></label>
+        <label>Estatura (m) <input type="number" step="0.01" @bind="height" /></label>
+
+        @if (message.Length > 0)
+        {
+            <p class="msg @(saved ? "ok" : "error")">@message</p>
+        }
+
+        <div class="actions">
+            <button type="submit">Registrar</button>
+            <a class="button secondary" href="">Volver al inicio</a>
+        </div>
+    </form>
+</section>
+
+@code {
+    private string name = string.Empty;
+    private string lastName = string.Empty;
+    private string email = string.Empty;
+    private string phone = string.Empty;
+    private string username = string.Empty;
+    private string password = string.Empty;
+    private DateTime birthDate = new DateTime(2000, 1, 1, 0, 0, 0, DateTimeKind.Local);
+    private double weight = 70;
+    private double height = 1.7;
+    private string message = string.Empty;
+    private bool saved;
+
+    private void Save()
+    {
+        var result = Controllers.Users.Register(name, lastName, email, phone, username, password, birthDate, weight, height);
+        saved = result.Success;
+        message = saved ? "Usuario registrado. Ya puedes iniciar sesión." : result.Message;
+    }
+}

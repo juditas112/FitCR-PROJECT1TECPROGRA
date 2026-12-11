@@ -1,0 +1,18 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: #f2f2f2; color: #1a1a1a; }
+.top { background: #1a1a1a; color: #fff; padding: 14px 24px; font-size: 1.2rem; font-weight: 600; }
+.content { max-width: 1000px; margin: 24px auto; padding: 0 16px; }
+.card { background: #fff; border: 1px solid #ccc; border-radius: 6px; padding: 20px 24px; }
+.card.narrow { max-width: 440px; margin: 0 auto; }
+h1 { margin-top: 0; font-size: 1.4rem; }
+label { display: block; margin-bottom: 12px; font-size: 0.9rem; color: #444; }
+input { display: block; width: 100%; margin-top: 4px; padding: 7px 9px; border: 1px solid #999; border-radius: 4px; font-size: 1rem; }
+.actions { display: flex; gap: 10px; margin-top: 16px; }
+button, a.button { padding: 8px 16px; border: 1px solid #1a1a1a; border-radius: 4px; background: #1a1a1a; color: #fff; font-size: 0.95rem; cursor: pointer; text-decoration: none; }
+button.secondary, a.button.secondary { background: #fff; color: #1a1a1a; }
+.msg { padding: 8px 10px; border-radius: 4px; border: 1px solid #999; background: #eee; }
+.msg.error { border-color: #1a1a1a; background: #ddd; }
+.msg.ok { border-color: #666; background: #e8e8e8; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid #ddd; }
+th { background: #eee; }
