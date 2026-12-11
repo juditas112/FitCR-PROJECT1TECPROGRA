@@ -1,8 +1,9 @@
 @page "/usuario"
+@using System.Globalization
 @inject ControllerContainer Controllers
 @inject NavigationManager Navigation
 
-@* Menú del usuario básico. Por ahora solo muestra el nombre; las pestañas se agregan en las siguientes historias. *@
+@* Menú del usuario básico: su información en pestañas y el botón para registrar una visita. *@
 <PageTitle>Fit.CR - Menú del usuario</PageTitle>
 
 @if (user != null)
@@ -10,13 +11,180 @@
     <section class="card">
         <h1>@user.Name @user.LastName</h1>
         <div class="actions">
-            <button type="button" @onclick="SignOut">Cerrar sesión</button>
+            <button type="button" @onclick="RegisterVisit">Registrar visita</button>
+            <button type="button" class="secondary" @onclick="SignOut">Cerrar sesión</button>
         </div>
+
+        @if (message.Length > 0)
+        {
+            <p class="msg @(messageOk ? "ok" : "error")">@message</p>
+        }
+    </section>
+
+    <nav class="tabs">
+        @foreach (var name in tabNames)
+        {
+            <button type="button" class="@(name == tab ? "tab active" : "tab")" @onclick="() => tab = name">@name</button>
+        }
+    </nav>
+
+    <section class="card">
+        @switch (tab)
+        {
+            case "Notificaciones":
+                <table>
+                    <thead><tr><th>Fecha</th><th>Mensaje</th></tr></thead>
+                    <tbody>
+                        @foreach (var n in notifications)
+                        {
+                            <tr><td>@FormatDate(n.Date)</td><td>@n.Message</td></tr>
+                        }
+                    </tbody>
+                </table>
+                break;
+
+            case "Visitas":
+                <table>
+                    <thead><tr><th>Fecha y hora</th><th>Día</th></tr></thead>
+                    <tbody>
+                        @foreach (var date in visits.Select(v => v.Date))
+                        {
+                            <tr><td>@date.ToString("yyyy-MM-dd HH:mm")</td><td>@date.ToString("dddd", spanish)</td></tr>
+                        }
+                    </tbody>
+                </table>
+                break;
+
+            case "Últimas rutinas":
+                <table>
+                    <thead><tr><th>Rutina</th><th>Inicio</th><th>Vencimiento</th><th>Estado</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var r in routines)
+                        {
+                            <tr>
+                                <td>@r.Id</td>
+                                <td>@FormatDate(r.StartDate)</td>
+                                <td>@FormatDate(r.EndDate)</td>
+                                <td>@(r.IsExpired ? "Vencida" : "Vigente")</td>
+                                <td><button type="button" class="secondary" @onclick="() => selectedRoutineId = r.Id">Ver ejercicios</button></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+
+                @if (selectedRoutineId.Length > 0)
+                {
+                    <h2>Ejercicios de la rutina @selectedRoutineId</h2>
+                    <table>
+                        <thead><tr><th>Ejercicio</th><th>Series</th><th>Repeticiones</th><th>Peso (kg)</th></tr></thead>
+                        <tbody>
+                            @foreach (var x in Controllers.Routines.GetExercises(selectedRoutineId))
+                            {
+                                <tr><td>@x.Name</td><td>@x.Sets</td><td>@x.Repetitions</td><td>@x.Weight</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+                break;
+
+            case "Mediciones":
+                <table>
+                    <thead><tr><th>Fecha</th><th>Peso (kg)</th><th>Grasa (%)</th><th>Musculatura (kg)</th></tr></thead>
+                    <tbody>
+                        @foreach (var m in measurements)
+                        {
+                            <tr><td>@FormatDate(m.Date)</td><td>@m.Weight</td><td>@m.BodyFat</td><td>@m.MuscleMass</td></tr>
+                        }
+                    </tbody>
+                </table>
+                break;
+
+            case "Aumentos":
+                <table>
+                    <thead><tr><th>Fecha</th><th>Ejercicio</th><th>Peso anterior</th><th>Peso nuevo</th><th>Aumento</th></tr></thead>
+                    <tbody>
+                        @foreach (var i in increases)
+                        {
+                            <tr>
+                                <td>@FormatDate(i.Date)</td>
+                                <td>@Controllers.Routines.GetExerciseName(i.ExerciseId)</td>
+                                <td>@i.PreviousWeight</td>
+                                <td>@i.NewWeight</td>
+                                <td>@i.Increase</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                break;
+
+            case "Insignias":
+                <table>
+                    <thead><tr><th>Fecha</th><th>Tipo</th><th>Insignia</th></tr></thead>
+                    <tbody>
+                        @foreach (var b in badges)
+                        {
+                            <tr><td>@FormatDate(b.Date)</td><td>@(b.BadgeType == BadgeType.Shame ? "Vergüenza" : "Logro")</td><td>@b.Name</td></tr>
+                        }
+                    </tbody>
+                </table>
+                break;
+
+            case "Metas":
+                <table>
+                    <thead><tr><th>Meta</th><th>Valor</th><th>Fecha límite</th><th>Estado</th></tr></thead>
+                    <tbody>
+                        @foreach (var g in goals)
+                        {
+                            <tr>
+                                <td>@Controllers.Goals.GetGoalTypeName(g.GoalType)</td>
+                                <td>@g.TargetValue</td>
+                                <td>@FormatDate(g.Deadline)</td>
+                                <td>@(g.IsAchieved ? "Cumplida" : "Pendiente")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                break;
+
+            case "Clases":
+                <table>
+                    <thead><tr><th>Clase</th><th>Día</th><th>Inicio</th><th>Fin</th><th>Entrenador</th></tr></thead>
+                    <tbody>
+                        @foreach (var c in classes)
+                        {
+                            <tr>
+                                <td>@GymClassController.GetClassName(c.ClassType)</td>
+                                <td>@c.Day</td>
+                                <td>@c.StartTime.ToString(@"hh\:mm")</td>
+                                <td>@c.EndTime.ToString(@"hh\:mm")</td>
+                                <td>@GetTrainerName(c.TrainerId)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                break;
+        }
     </section>
 }
 
 @code {
+    private static readonly CultureInfo spanish = new CultureInfo("es-CR");
+    private static readonly string[] tabNames = { "Notificaciones", "Visitas", "Últimas rutinas", "Mediciones", "Aumentos", "Insignias", "Metas", "Clases" };
+
     private BasicUser? user;
+    private string tab = "Notificaciones";
+    private string selectedRoutineId = string.Empty;
+    private string message = string.Empty;
+    private bool messageOk;
+
+    private List<Notification> notifications = new List<Notification>();
+    private List<Visit> visits = new List<Visit>();
+    private List<Routine> routines = new List<Routine>();
+    private List<Measurement> measurements = new List<Measurement>();
+    private List<RoutineIncrease> increases = new List<RoutineIncrease>();
+    private List<Badge> badges = new List<Badge>();
+    private List<Goal> goals = new List<Goal>();
+    private List<GymClass> classes = new List<GymClass>();
 
     protected override void OnInitialized()
     {
@@ -24,7 +192,43 @@
         if (user == null)
         {
             Navigation.NavigateTo("");
+            return;
         }
+
+        Controllers.Badges.RefreshShameBadges();
+        LoadData();
+    }
+
+    private static string FormatDate(DateTime date)
+    {
+        return date.ToString("yyyy-MM-dd");
+    }
+
+    private void LoadData()
+    {
+        var id = user!.Id;
+        notifications = Controllers.Notifications.GetNotifications(id);
+        visits = Controllers.Visits.GetVisits(id);
+        routines = Controllers.Routines.GetLastRoutines(id);
+        measurements = Controllers.Measurements.GetMeasurements(id);
+        increases = Controllers.Routines.GetIncreases(id);
+        badges = Controllers.Badges.GetBadges(id);
+        goals = Controllers.Goals.GetGoals(id);
+        classes = Controllers.GymClasses.GetClasses();
+    }
+
+    private string GetTrainerName(string trainerId)
+    {
+        var trainer = Controllers.Users.GetTrainer(trainerId);
+        return trainer == null ? string.Empty : $"{trainer.Name} {trainer.LastName}";
+    }
+
+    private void RegisterVisit()
+    {
+        var result = Controllers.Visits.RegisterVisit(user!.Id);
+        messageOk = result.Success;
+        message = result.Message;
+        LoadData();
     }
 
     private void SignOut()

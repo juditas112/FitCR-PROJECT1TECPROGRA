@@ -16,3 +16,7 @@ button.secondary, a.button.secondary { background: #fff; color: #1a1a1a; }
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid #ddd; }
 th { background: #eee; }
+h2 { font-size: 1.1rem; margin-top: 20px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 16px 0 8px; }
+button.tab { background: #fff; color: #1a1a1a; border-color: #999; }
+button.tab.active { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
