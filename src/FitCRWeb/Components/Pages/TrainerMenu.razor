@@ -2,21 +2,166 @@
 @inject ControllerContainer Controllers
 @inject NavigationManager Navigation
 
-@* Menú del entrenador. Por ahora solo muestra el nombre; lo demás se agrega en las siguientes historias. *@
+@* Menú del entrenador: sus usuarios a la izquierda y, del usuario escogido, las rutinas y las mediciones. También muestra sus avisos y sus clases. *@
 <PageTitle>Fit.CR - Menú del entrenador</PageTitle>
 
 @if (trainer != null)
 {
     <section class="card">
         <h1>@trainer.Name @trainer.LastName</h1>
+        <p class="note">@trainer.Id | Entrenador @(trainer.TrainerType == TrainerType.Personal ? "personal" : "del gimnasio") | @users.Count usuarios</p>
         <div class="actions">
-            <button type="button" @onclick="SignOut">Cerrar sesión</button>
+            <button type="button" class="secondary" @onclick="SignOut">Cerrar sesión</button>
         </div>
     </section>
+
+    <div class="trainer-layout">
+        <aside class="card">
+            <h2>Mis usuarios</h2>
+            <ul class="user-list">
+                @foreach (var u in users)
+                {
+                    <li>
+                        <button type="button" class="@(selected?.Id == u.Id ? "user active" : "user")" @onclick="() => Select(u)">@u.Name @u.LastName</button>
+                    </li>
+                }
+            </ul>
+        </aside>
+
+        <div>
+            <nav class="tabs">
+                @foreach (var name in tabNames)
+                {
+                    <button type="button" class="@(name == tab ? "tab active" : "tab")" @onclick="() => tab = name">@name</button>
+                }
+            </nav>
+
+            <section class="card">
+                @if (message.Length > 0)
+                {
+                    <p class="msg @(messageOk ? "ok" : "error")">@message</p>
+                }
+
+                @switch (tab)
+                {
+                    case "Rutinas":
+                        @if (selected == null)
+                        {
+                            <p>Selecciona un usuario de la lista.</p>
+                        }
+                        else
+                        {
+                            <div class="actions">
+                                <button type="button" @onclick="AddRoutine">Agregar rutina</button>
+                            </div>
+
+                            <table>
+                                <thead><tr><th>Rutina</th><th>Inicio</th><th>Vencimiento</th><th>Estado</th><th>Ejercicios</th><th></th></tr></thead>
+                                <tbody>
+                                    @foreach (var r in routines)
+                                    {
+                                        <tr>
+                                            <td>@r.Id</td>
+                                            <td>@FormatDate(r.StartDate)</td>
+                                            <td>@FormatDate(r.EndDate)</td>
+                                            <td>@(r.IsExpired ? "Vencida" : "Vigente")</td>
+                                            <td>@Controllers.Routines.GetExercises(r.Id).Count</td>
+                                            <td>
+                                                @if (pendingDeleteId == r.Id)
+                                                {
+                                                    <span>¿Eliminar con sus ejercicios?</span>
+                                                    <button type="button" @onclick="() => DeleteRoutine(r.Id)">Sí</button>
+                                                    <button type="button" class="secondary" @onclick="CancelDelete">No</button>
+                                                }
+                                                else
+                                                {
+                                                    <button type="button" class="secondary" @onclick="() => EditRoutine(r.Id)">Editar</button>
+                                                    <button type="button" class="secondary" @onclick="() => AskDelete(r.Id)">Eliminar</button>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        }
+                        break;
+
+                    case "Mediciones":
+                        @if (selected == null)
+                        {
+                            <p>Selecciona un usuario de la lista.</p>
+                        }
+                        else
+                        {
+                            <div class="actions">
+                                <button type="button" @onclick="AddMeasurement">Agregar medición</button>
+                            </div>
+
+                            <table>
+                                <thead><tr><th>Fecha</th><th>Peso (kg)</th><th>Grasa (%)</th><th>Musculatura (kg)</th></tr></thead>
+                                <tbody>
+                                    @foreach (var m in measurements)
+                                    {
+                                        <tr><td>@FormatDate(m.Date)</td><td>@m.Weight</td><td>@m.BodyFat</td><td>@m.MuscleMass</td></tr>
+                                    }
+                                </tbody>
+                            </table>
+                        }
+                        break;
+
+                    case "Avisos":
+                        <table>
+                            <thead><tr><th>Fecha</th><th>Aviso</th></tr></thead>
+                            <tbody>
+                                @foreach (var n in notices)
+                                {
+                                    <tr><td>@FormatDate(n.Date)</td><td>@n.Message</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                        break;
+
+                    case "Mis clases":
+                        <table>
+                            <thead><tr><th>Clase</th><th>Día</th><th>Inicio</th><th>Fin</th></tr></thead>
+                            <tbody>
+                                @foreach (var c in classes)
+                                {
+                                    <tr>
+                                        <td>@GymClassController.GetClassName(c.ClassType)</td>
+                                        <td>@c.Day</td>
+                                        <td>@c.StartTime.ToString(@"hh\:mm")</td>
+                                        <td>@c.EndTime.ToString(@"hh\:mm")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                        break;
+                }
+            </section>
+        </div>
+    </div>
 }
 
 @code {
+    private static readonly string[] tabNames = { "Rutinas", "Mediciones", "Avisos", "Mis clases" };
+
     private Trainer? trainer;
+    private BasicUser? selected;
+    private string tab = "Rutinas";
+    private string pendingDeleteId = string.Empty;
+    private string message = string.Empty;
+    private bool messageOk;
+
+    private List<BasicUser> users = new List<BasicUser>();
+    private List<Routine> routines = new List<Routine>();
+    private List<Measurement> measurements = new List<Measurement>();
+    private List<Notification> notices = new List<Notification>();
+    private List<GymClass> classes = new List<GymClass>();
+
+    /// <summary>Identificador del usuario que se quiere dejar escogido al abrir el menú, por ejemplo al volver de editar una rutina.</summary>
+    [SupplyParameterFromQuery(Name = "usuario")]
+    public string? UserQuery { get; set; }
 
     protected override void OnInitialized()
     {
@@ -24,7 +169,72 @@
         if (trainer == null)
         {
             Navigation.NavigateTo("");
+            return;
         }
+
+        Controllers.Notifications.GenerateTrainerNotifications(trainer.Id);
+        users = Controllers.Users.GetUsersOfTrainer(trainer.Id);
+        notices = Controllers.Notifications.GetNotifications(trainer.Id);
+        classes = Controllers.GymClasses.GetClassesOfTrainer(trainer.Id);
+
+        var wanted = users.FirstOrDefault(u => u.Id == UserQuery);
+        if (wanted != null)
+        {
+            Select(wanted);
+        }
+    }
+
+    private static string FormatDate(DateTime date)
+    {
+        return date.ToString("yyyy-MM-dd");
+    }
+
+    private void Select(BasicUser user)
+    {
+        selected = user;
+        pendingDeleteId = string.Empty;
+        message = string.Empty;
+        LoadUserData();
+    }
+
+    private void LoadUserData()
+    {
+        routines = Controllers.Routines.GetRoutines(selected!.Id);
+        measurements = Controllers.Measurements.GetMeasurements(selected.Id);
+    }
+
+    private void AddRoutine()
+    {
+        Navigation.NavigateTo($"entrenador/rutina/{selected!.Id}");
+    }
+
+    private void EditRoutine(string routineId)
+    {
+        Navigation.NavigateTo($"entrenador/rutina/{selected!.Id}/{routineId}");
+    }
+
+    private void AddMeasurement()
+    {
+        Navigation.NavigateTo($"entrenador/medicion/{selected!.Id}");
+    }
+
+    private void AskDelete(string routineId)
+    {
+        pendingDeleteId = routineId;
+    }
+
+    private void CancelDelete()
+    {
+        pendingDeleteId = string.Empty;
+    }
+
+    private void DeleteRoutine(string routineId)
+    {
+        var result = Controllers.Routines.DeleteRoutine(routineId);
+        messageOk = result.Success;
+        message = result.Message;
+        pendingDeleteId = string.Empty;
+        LoadUserData();
     }
 
     private void SignOut()

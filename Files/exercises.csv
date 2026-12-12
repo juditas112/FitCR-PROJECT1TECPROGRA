@@ -673,9 +673,6 @@ E0678,R226,Dominadas,4,15,22.5
 E0679,R227,Sentadilla,3,10,10
 E0680,R227,Press de banca,5,12,60
 E0681,R227,Peso muerto,4,10,2.5
-E0682,R228,Zancadas,4,10,15
-E0683,R228,Extension de triceps,3,12,60
-E0684,R228,Hip thrust,5,12,27.5
 E0685,R229,Sentadilla,4,12,20
 E0686,R229,Extension de triceps,3,10,60
 E0687,R229,Fondos,5,12,7.5
@@ -691,3 +688,5 @@ E0696,R232,dominadas,3,10,2
 E0697,R143,Zancadas,2,15,42.5
 E0698,R143,Zancadas,4,15,42.5
 E0699,R143,jalon de pecho,4,8,20
+E0700,R234,press inclinado,3,10,20
+E0701,R234,sentadilla bulgara,3,10,20

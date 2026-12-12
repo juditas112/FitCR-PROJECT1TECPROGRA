@@ -1,0 +1,197 @@
+@page "/entrenador/rutina/{UserId}"
+@page "/entrenador/rutina/{UserId}/{RoutineId}"
+@inject ControllerContainer Controllers
+@inject NavigationManager Navigation
+
+@* Pantalla para que el entrenador cree o cambie una rutina y sus ejercicios. Los ejercicios se habilitan cuando la rutina ya existe. *@
+<PageTitle>Fit.CR - Rutina</PageTitle>
+
+@if (trainer != null && user != null)
+{
+    <section class="card">
+        <h1>Rutina de @user.Name @user.LastName</h1>
+
+        <form @onsubmit="SaveRoutine" class="filters">
+            <label>Fecha de inicio <input type="date" @bind="startDate" /></label>
+            <label>Fecha de vencimiento <input type="date" @bind="endDate" /></label>
+            <button type="submit">Guardar rutina</button>
+            <a class="button secondary" href="entrenador?usuario=@UserId">Cerrar</a>
+        </form>
+
+        @if (routineMessage.Length > 0)
+        {
+            <p class="msg @(routineOk ? "ok" : "error")">@routineMessage</p>
+        }
+    </section>
+
+    @if (!string.IsNullOrEmpty(RoutineId))
+    {
+        <section class="card">
+            <h2>Ejercicios de la rutina @RoutineId</h2>
+
+            <table>
+                <thead><tr><th>Ejercicio</th><th>Series</th><th>Repeticiones</th><th>Peso (kg)</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var x in exercises)
+                    {
+                        <tr>
+                            <td>@x.Name</td>
+                            <td>@x.Sets</td>
+                            <td>@x.Repetitions</td>
+                            <td>@x.Weight</td>
+                            <td>
+                                <button type="button" class="secondary" @onclick="() => SelectExercise(x)">Seleccionar</button>
+                                <button type="button" class="secondary" @onclick="() => DeleteExercise(x.Id)">Eliminar</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+
+            <form @onsubmit="AddExercise" class="exercise-form">
+                <label>Ejercicio <input @bind="name" disabled="@(selectedExerciseId.Length > 0)" /></label>
+                <label>Series <input type="number" @bind="sets" /></label>
+                <label>Repeticiones <input type="number" @bind="repetitions" /></label>
+                <label>Peso (kg) <input type="number" step="0.5" @bind="weight" /></label>
+
+                <div class="actions">
+                    @if (selectedExerciseId.Length == 0)
+                    {
+                        <button type="submit">Agregar ejercicio</button>
+                    }
+                    else
+                    {
+                        <button type="button" @onclick="UpdateExercise">Actualizar ejercicio</button>
+                        <button type="button" class="secondary" @onclick="ClearSelection">Cancelar</button>
+                    }
+                </div>
+            </form>
+
+            @if (exerciseMessage.Length > 0)
+            {
+                <p class="msg @(exerciseOk ? "ok" : "error")">@exerciseMessage</p>
+            }
+        </section>
+    }
+}
+
+@code {
+    private Trainer? trainer;
+    private BasicUser? user;
+    private List<Exercise> exercises = new List<Exercise>();
+
+    private DateTime startDate = DateTime.Today;
+    private DateTime endDate = DateTime.Today.AddDays(27);
+    private string routineMessage = string.Empty;
+    private bool routineOk;
+
+    private string selectedExerciseId = string.Empty;
+    private string name = string.Empty;
+    private int sets = 3;
+    private int repetitions = 10;
+    private double weight = 20;
+    private string exerciseMessage = string.Empty;
+    private bool exerciseOk;
+
+    /// <summary>Identificador del usuario dueño de la rutina, viene de la dirección de la página.</summary>
+    [Parameter]
+    public string UserId { get; set; } = string.Empty;
+
+    /// <summary>Identificador de la rutina que se edita. Si no viene, se está creando una rutina nueva.</summary>
+    [Parameter]
+    public string? RoutineId { get; set; }
+
+    protected override void OnInitialized()
+    {
+        trainer = Controllers.InformationService.CurrentPerson as Trainer;
+        user = Controllers.Users.GetUser(UserId);
+        if (trainer == null || user == null)
+        {
+            Navigation.NavigateTo(trainer == null ? "" : "entrenador");
+            return;
+        }
+
+        if (!string.IsNullOrEmpty(RoutineId))
+        {
+            var routine = Controllers.Routines.GetRoutines(UserId).FirstOrDefault(r => r.Id == RoutineId);
+            if (routine != null)
+            {
+                startDate = routine.StartDate;
+                endDate = routine.EndDate;
+            }
+
+            LoadExercises();
+        }
+    }
+
+    private void LoadExercises()
+    {
+        exercises = Controllers.Routines.GetExercises(RoutineId!);
+    }
+
+    private void SaveRoutine()
+    {
+        var creating = string.IsNullOrEmpty(RoutineId);
+        var result = creating
+            ? Controllers.Routines.AddRoutine(trainer!.Id, UserId, startDate, endDate)
+            : Controllers.Routines.UpdateRoutine(RoutineId!, startDate, endDate);
+
+        routineOk = result.Success;
+        routineMessage = result.Message;
+
+        if (result.Success && creating)
+        {
+            RoutineId = result.Id;
+            LoadExercises();
+        }
+    }
+
+    private void AddExercise()
+    {
+        var result = Controllers.Routines.AddExercise(RoutineId!, name, sets, repetitions, weight);
+        exerciseOk = result.Success;
+        exerciseMessage = result.Message;
+        if (result.Success)
+        {
+            name = string.Empty;
+            LoadExercises();
+        }
+    }
+
+    private void SelectExercise(Exercise exercise)
+    {
+        selectedExerciseId = exercise.Id;
+        name = exercise.Name;
+        sets = exercise.Sets;
+        repetitions = exercise.Repetitions;
+        weight = exercise.Weight;
+        exerciseMessage = string.Empty;
+    }
+
+    private void ClearSelection()
+    {
+        selectedExerciseId = string.Empty;
+        name = string.Empty;
+    }
+
+    private void UpdateExercise()
+    {
+        var result = Controllers.Routines.UpdateExercise(selectedExerciseId, sets, repetitions, weight);
+        exerciseOk = result.Success;
+        exerciseMessage = result.Message;
+        LoadExercises();
+    }
+
+    private void DeleteExercise(string exerciseId)
+    {
+        var result = Controllers.Routines.DeleteExercise(exerciseId);
+        exerciseOk = result.Success;
+        exerciseMessage = result.Message;
+        if (selectedExerciseId == exerciseId)
+        {
+            ClearSelection();
+        }
+
+        LoadExercises();
+    }
+}

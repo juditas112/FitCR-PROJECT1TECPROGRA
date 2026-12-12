@@ -1,0 +1,9 @@
+.trainer-layout { display: grid; grid-template-columns: 240px 1fr; gap: 16px; margin-top: 16px; align-items: start; }
+.trainer-layout h2 { margin-top: 0; }
+.user-list { list-style: none; margin: 0; padding: 0; }
+.user-list li { margin-bottom: 6px; }
+button.user { width: 100%; text-align: left; background: #fff; color: #1a1a1a; border-color: #bbb; }
+button.user.active { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
+.exercise-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 16px; align-items: end; }
+.exercise-form .actions { margin-top: 0; }
+@media (max-width: 720px) { .trainer-layout { grid-template-columns: 1fr; } }

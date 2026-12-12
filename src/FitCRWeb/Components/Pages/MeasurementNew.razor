@@ -1,0 +1,72 @@
+@page "/entrenador/medicion/{UserId}"
+@inject ControllerContainer Controllers
+@inject NavigationManager Navigation
+
+@* Pantalla para que el entrenador registre una medición de un usuario. *@
+<PageTitle>Fit.CR - Nueva medición</PageTitle>
+
+@if (user != null)
+{
+    <section class="card narrow">
+        <h1>Nueva medición</h1>
+        <p class="note">Usuario: @user.Name @user.LastName</p>
+
+        <form @onsubmit="Save">
+            <label>Fecha <input type="date" @bind="date" max="@todayText" /></label>
+            <label>Peso (kg) <input type="number" step="0.1" @bind="weight" /></label>
+            <label>Grasa (%) <input type="number" step="0.1" @bind="bodyFat" /></label>
+            <label>Musculatura (kg) <input type="number" step="0.1" @bind="muscleMass" /></label>
+
+            @if (message.Length > 0)
+            {
+                <p class="msg error">@message</p>
+            }
+
+            <div class="actions">
+                <button type="submit">Guardar</button>
+                <a class="button secondary" href="entrenador?usuario=@UserId">Cancelar</a>
+            </div>
+        </form>
+    </section>
+}
+
+@code {
+    private BasicUser? user;
+    private readonly string todayText = DateTime.Today.ToString("yyyy-MM-dd");
+    private DateTime date = DateTime.Today;
+    private double weight = 70;
+    private double bodyFat = 20;
+    private double muscleMass = 30;
+    private string message = string.Empty;
+
+    /// <summary>Identificador del usuario al que se le registra la medición, viene de la dirección de la página.</summary>
+    [Parameter]
+    public string UserId { get; set; } = string.Empty;
+
+    protected override void OnInitialized()
+    {
+        if (Controllers.InformationService.CurrentPerson is not Trainer)
+        {
+            Navigation.NavigateTo("");
+            return;
+        }
+
+        user = Controllers.Users.GetUser(UserId);
+        if (user == null)
+        {
+            Navigation.NavigateTo("entrenador");
+        }
+    }
+
+    private void Save()
+    {
+        var result = Controllers.Measurements.AddMeasurement(UserId, date, weight, bodyFat, muscleMass);
+        if (result.Success)
+        {
+            Navigation.NavigateTo($"entrenador?usuario={UserId}");
+            return;
+        }
+
+        message = result.Message;
+    }
+}
