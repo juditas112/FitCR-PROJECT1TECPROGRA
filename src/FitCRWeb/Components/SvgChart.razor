@@ -1,0 +1,143 @@
+@using System.Globalization
+
+@* Gráfico de línea o de barras dibujado con SVG, sin librerías. Los decimales se escriben con cultura invariante para que el SVG no se rompa. *@
+<svg class="chart" viewBox="0 0 360 220" role="img" aria-label="@Title">
+    @Txt(180, 14, "middle", "chart-title", Title)
+
+    @if (Points.Count == 0)
+    {
+        @Txt(180, 115, "middle", "chart-empty", "Sin datos en este rango")
+    }
+    else
+    {
+        @foreach (var tick in GetTicks())
+        {
+            <line x1="@F(Left)" x2="@F(Right)" y1="@F(Y(tick))" y2="@F(Y(tick))" class="chart-grid" />
+            @Txt(Left - 4, Y(tick) + 3, "end", "chart-label", Format(tick))
+        }
+
+        @if (Kind == ChartKind.Line)
+        {
+            <polyline points="@GetLinePoints()" class="chart-line" />
+
+            @for (var i = 0; i < Points.Count; i++)
+            {
+                <circle cx="@F(LineX(i))" cy="@F(Y(Points[i].Value))" r="3" class="chart-dot">
+                    <title>@Points[i].Key: @Format(Points[i].Value)</title>
+                </circle>
+            }
+        }
+        else
+        {
+            @for (var i = 0; i < Points.Count; i++)
+            {
+                <rect x="@F(BarX(i))" y="@F(Y(Points[i].Value))" width="@F(BarWidth)" height="@F(Bottom - Y(Points[i].Value))" class="chart-bar">
+                    <title>@Points[i].Key: @Format(Points[i].Value)</title>
+                </rect>
+            }
+        }
+
+        @for (var i = 0; i < Points.Count; i += LabelStep)
+        {
+            @Txt(Kind == ChartKind.Line ? LineX(i) : BarX(i) + (BarWidth / 2), 203, "middle", "chart-label", Points[i].Key)
+        }
+    }
+</svg>
+
+@code {
+    private const double Left = 40;
+    private const double Right = 350;
+    private const double Top = 26;
+    private const double Bottom = 185;
+
+    /// <summary>Título que se muestra arriba del gráfico.</summary>
+    [Parameter]
+    public string Title { get; set; } = string.Empty;
+
+    /// <summary>Tipo de gráfico: línea o barras.</summary>
+    [Parameter]
+    public ChartKind Kind { get; set; } = ChartKind.Line;
+
+    /// <summary>Datos del gráfico: el texto del eje X (por ejemplo la fecha) y su valor.</summary>
+    [Parameter]
+    public List<KeyValuePair<string, double>> Points { get; set; } = new List<KeyValuePair<string, double>>();
+
+    private int LabelStep => Math.Max(1, (int)Math.Ceiling(Points.Count / 6.0));
+
+    private double Slot => (Right - Left) / Points.Count;
+
+    private double BarWidth => Math.Min(Slot * 0.6, 40);
+
+    private double minValue;
+    private double maxValue = 1;
+
+    /// <inheritdoc/>
+    protected override void OnParametersSet()
+    {
+        if (Points.Count == 0)
+        {
+            return;
+        }
+
+        var max = Points.Max(p => p.Value);
+        if (Kind == ChartKind.Bar)
+        {
+            minValue = 0;
+            maxValue = max <= 0 ? 1 : max;
+            return;
+        }
+
+        var min = Points.Min(p => p.Value);
+        if (Math.Abs(max - min) < 0.0001)
+        {
+            minValue = min - 1;
+            maxValue = max + 1;
+            return;
+        }
+
+        var margin = (max - min) * 0.05;
+        minValue = min - margin;
+        maxValue = max + margin;
+    }
+
+    private static MarkupString Txt(double x, double y, string anchor, string css, string content)
+    {
+        return new MarkupString($"<text x=\"{F(x)}\" y=\"{F(y)}\" text-anchor=\"{anchor}\" class=\"{css}\">{System.Net.WebUtility.HtmlEncode(content)}</text>");
+    }
+
+    private static string F(double value)
+    {
+        return value.ToString("0.##", CultureInfo.InvariantCulture);
+    }
+
+    private static string Format(double value)
+    {
+        return value.ToString("0.#", CultureInfo.InvariantCulture);
+    }
+
+    private double Y(double value)
+    {
+        return Bottom - ((value - minValue) / (maxValue - minValue) * (Bottom - Top));
+    }
+
+    private double LineX(int index)
+    {
+        return Points.Count == 1 ? (Left + Right) / 2 : Left + 10 + (index * (Right - Left - 20) / (Points.Count - 1));
+    }
+
+    private double BarX(int index)
+    {
+        return Left + (Slot * index) + ((Slot - BarWidth) / 2);
+    }
+
+    private List<double> GetTicks()
+    {
+        var step = (maxValue - minValue) / 3;
+        return Enumerable.Range(0, 4).Select(i => minValue + (i * step)).ToList();
+    }
+
+    private string GetLinePoints()
+    {
+        return string.Join(" ", Points.Select((p, i) => $"{F(LineX(i))},{F(Y(p.Value))}"));
+    }
+}

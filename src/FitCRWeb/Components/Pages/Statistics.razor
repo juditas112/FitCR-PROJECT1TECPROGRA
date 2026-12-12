@@ -1,0 +1,149 @@
+@page "/usuario/estadisticas"
+@using System.Globalization
+@inject ControllerContainer Controllers
+@inject NavigationManager Navigation
+
+@* Estadísticas del usuario en un rango de fechas: tarjetas de resumen, gráficos y el ranking del gimnasio. Se calculan cuando el usuario las pide. *@
+<PageTitle>Fit.CR - Estadísticas</PageTitle>
+
+@if (user != null)
+{
+    <section class="card">
+        <h1>Estadísticas</h1>
+
+        <form @onsubmit="Query" class="filters">
+            <label>Desde <input type="date" @bind="from" /></label>
+            <label>Hasta <input type="date" @bind="to" /></label>
+            <button type="submit">Consultar</button>
+            <a class="button secondary" href="usuario">Volver</a>
+        </form>
+
+        @if (message.Length > 0)
+        {
+            <p class="msg error">@message</p>
+        }
+    </section>
+
+    <nav class="tabs">
+        <button type="button" class="@(tab == "progreso" ? "tab active" : "tab")" @onclick='() => tab = "progreso"'>Mi progreso</button>
+        <button type="button" class="@(tab == "ranking" ? "tab active" : "tab")" @onclick='() => tab = "ranking"'>Ranking del gimnasio</button>
+    </nav>
+
+    @if (tab == "progreso")
+    {
+        <section class="card">
+            <div class="stat-cards">
+                <div class="stat"><strong>@weightText</strong><span>Peso actual</span></div>
+                <div class="stat"><strong>@weightChangeText</strong><span>Cambio de peso</span></div>
+                <div class="stat"><strong>@bodyFatChangeText</strong><span>Cambio de grasa</span></div>
+                <div class="stat"><strong>@muscleChangeText</strong><span>Cambio de musculatura</span></div>
+                <div class="stat"><strong>@visitsText</strong><span>Visitas en el rango</span></div>
+                <div class="stat"><strong>@goalsText</strong><span>Metas cumplidas</span></div>
+            </div>
+
+            <div class="charts">
+                <SvgChart Title="Peso (kg)" Kind="ChartKind.Line" Points="weightPoints" />
+                <SvgChart Title="Grasa corporal (%)" Kind="ChartKind.Line" Points="bodyFatPoints" />
+                <SvgChart Title="Visitas por semana" Kind="ChartKind.Bar" Points="visitPoints" />
+            </div>
+        </section>
+    }
+    else
+    {
+        <section class="card two-columns">
+            <div>
+                <h2>Top 10 más visitantes</h2>
+                <table>
+                    <thead><tr><th>#</th><th>Nombre</th><th>Visitas</th></tr></thead>
+                    <tbody>
+                        @for (var i = 0; i < topVisitors.Count; i++)
+                        {
+                            <tr><td>@(i + 1)</td><td>@topVisitors[i].User.Name @topVisitors[i].User.LastName</td><td>@topVisitors[i].Visits</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div>
+                <h2>Top 10 más ausentes</h2>
+                <table>
+                    <thead><tr><th>#</th><th>Nombre</th><th>Visitas</th></tr></thead>
+                    <tbody>
+                        @for (var i = 0; i < topAbsent.Count; i++)
+                        {
+                            <tr><td>@(i + 1)</td><td>@topAbsent[i].User.Name @topAbsent[i].User.LastName</td><td>@topAbsent[i].Visits</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+}
+
+@code {
+    private BasicUser? user;
+    private string tab = "progreso";
+    private DateTime from = DateTime.Today.AddDays(-60);
+    private DateTime to = DateTime.Today;
+    private string message = string.Empty;
+
+    private string weightText = "-";
+    private string weightChangeText = "-";
+    private string bodyFatChangeText = "-";
+    private string muscleChangeText = "-";
+    private string visitsText = "-";
+    private string goalsText = "-";
+
+    private List<KeyValuePair<string, double>> weightPoints = new List<KeyValuePair<string, double>>();
+    private List<KeyValuePair<string, double>> bodyFatPoints = new List<KeyValuePair<string, double>>();
+    private List<KeyValuePair<string, double>> visitPoints = new List<KeyValuePair<string, double>>();
+    private List<RankingEntry> topVisitors = new List<RankingEntry>();
+    private List<RankingEntry> topAbsent = new List<RankingEntry>();
+
+    protected override void OnInitialized()
+    {
+        user = Controllers.InformationService.CurrentPerson as BasicUser;
+        if (user == null)
+        {
+            Navigation.NavigateTo("");
+            return;
+        }
+
+        Query();
+    }
+
+    private static string FormatChange(double value, string unit)
+    {
+        return $"{value.ToString("+0.##;-0.##;0", CultureInfo.InvariantCulture)} {unit}";
+    }
+
+    private void Query()
+    {
+        var start = from.Date;
+        var end = to.Date;
+        var validation = Controllers.Statistics.Validate(start, end);
+        message = validation.Success ? string.Empty : validation.Message;
+        if (!validation.Success)
+        {
+            return;
+        }
+
+        var statistics = Controllers.Statistics;
+        var progress = statistics.GetProgress(user!.Id, start, end);
+
+        weightText = $"{user.Weight} kg";
+        weightChangeText = progress.HasEnoughData ? FormatChange(progress.WeightChange, "kg") : "-";
+        bodyFatChangeText = progress.HasEnoughData ? FormatChange(progress.BodyFatChange, "pts") : "-";
+        muscleChangeText = progress.HasEnoughData ? FormatChange(progress.MuscleMassChange, "kg") : "-";
+        visitsText = progress.Visits.ToString();
+        goalsText = progress.GoalsAchieved.ToString();
+
+        var measurements = statistics.GetMeasurementsInRange(user.Id, start, end);
+        weightPoints = measurements.Select(m => new KeyValuePair<string, double>(m.Date.ToString("dd/MM"), m.Weight)).ToList();
+        bodyFatPoints = measurements.Select(m => new KeyValuePair<string, double>(m.Date.ToString("dd/MM"), m.BodyFat)).ToList();
+        visitPoints = statistics.GetWeeklyVisits(user.Id, start, end).Select(w => new KeyValuePair<string, double>(w.Key.ToString("dd/MM"), w.Value)).ToList();
+
+        topVisitors = statistics.GetTopVisitors(start, end);
+        topAbsent = statistics.GetTopAbsent(start, end);
+    }
+}

@@ -1,0 +1,16 @@
+.filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.filters label { margin-bottom: 0; }
+.stat-cards { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+.stat { border: 1px solid #ccc; border-radius: 4px; padding: 8px 14px; min-width: 150px; background: #fafafa; }
+.stat strong { display: block; font-size: 1.3rem; }
+.stat span { color: #666; font-size: 0.8rem; }
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+svg.chart { width: 100%; height: auto; background: #fff; border: 1px solid #ddd; border-radius: 4px; }
+.chart-title { font-size: 12px; font-weight: 600; fill: #1a1a1a; }
+.chart-label { font-size: 9px; fill: #555; }
+.chart-empty { font-size: 12px; fill: #777; }
+.chart-grid { stroke: #ddd; stroke-width: 1; }
+.chart-line { fill: none; stroke: #1a1a1a; stroke-width: 2; }
+.chart-dot { fill: #1a1a1a; }
+.chart-bar { fill: #555; }
+.two-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; }

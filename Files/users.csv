@@ -2,7 +2,7 @@ id,name,lastName,email,number,username,password,role,birthDate,weight,height,tra
 U001,Natalia,Araya Calderon,natalia.araya1@fitcr.com,+506 65419851,user001,12345qwer,0,1990-10-23,80.9,1.85,T027
 U002,Ricardo,Morales Araya,ricardo.morales@fitcr.com,+506 22334455,user002,232425qwer,0,1991-08-16,77.8,1.74,T034
 U003,Fernanda,Villalobos Jimenez,fernanda.villalobos3@fitcr.com,+506 64881154,user003,pass003,0,1970-03-22,107.3,1.9,T042
-U004,Gabriela,Castro Gonzalez,gabriela.castro4@fitcr.com,+506 84061027,user004,pass004,0,1971-03-22,72.4,1.57,T036
+U004,Gabriela,Castro Gonzalez,gabriela.castro4@fitcr.com,+506 84061027,user004,1234qwer,0,1971-03-22,72.4,1.57,T036
 U005,Stephanie,Hernandez Segura,stephanie.hernandez5@fitcr.com,+506 84632979,user005,pass005,0,1974-12-03,88,1.63,T037
 U006,Cristian,Campos Hernandez,cristian.campos6@fitcr.com,+506 75497983,user006,pass006,0,2000-01-26,84.2,1.55,T017
 U007,Diego,Castro Araya,diego.castro7@fitcr.com,+506 62013781,user007,pass007,0,2004-01-20,72.7,1.86,T042

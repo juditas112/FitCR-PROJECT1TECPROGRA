@@ -14,6 +14,7 @@
             <button type="button" @onclick="RegisterVisit">Registrar visita</button>
             <button type="button" @onclick="GoToGoal">Nueva meta</button>
             <button type="button" @onclick="GoToProfile">Mi perfil</button>
+            <button type="button" @onclick="GoToStatistics">Estadísticas</button>
             <button type="button" class="secondary" @onclick="SignOut">Cerrar sesión</button>
         </div>
 
@@ -242,7 +243,10 @@
     {
         Navigation.NavigateTo("usuario/perfil");
     }
-
+    private void GoToStatistics()
+    {
+        Navigation.NavigateTo("usuario/estadisticas");
+    }
     private void SignOut()
     {
         Controllers.Login.Logout();
