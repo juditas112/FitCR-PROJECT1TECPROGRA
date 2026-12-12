@@ -1,0 +1,76 @@
+@page "/usuario/meta"
+@inject ControllerContainer Controllers
+@inject NavigationManager Navigation
+
+@* Pantalla para que el usuario ponga una meta nueva. Los tipos de meta salen de las estrategias, así que un tipo nuevo aparece aquí solo. *@
+<PageTitle>Fit.CR - Nueva meta</PageTitle>
+
+@if (user != null)
+{
+    <section class="card narrow">
+        <h1>Nueva meta</h1>
+
+        <form @onsubmit="Save">
+            <label>Tipo de meta
+                <select @bind="selectedType">
+                    @foreach (var type in goalTypes)
+                    {
+                        <option value="@((int)type.Key)">@type.Value</option>
+                    }
+                </select>
+            </label>
+
+            <label>Valor a lograr
+                <input type="number" step="0.1" @bind="target" />
+            </label>
+
+            <label>Fecha límite
+                <input type="date" @bind="deadline" />
+            </label>
+
+            @if (message.Length > 0)
+            {
+                <p class="msg error">@message</p>
+            }
+
+            <div class="actions">
+                <button type="submit">Guardar</button>
+                <a class="button secondary" href="usuario">Cancelar</a>
+            </div>
+        </form>
+    </section>
+}
+
+@code {
+    private BasicUser? user;
+    private List<KeyValuePair<GoalType, string>> goalTypes = new List<KeyValuePair<GoalType, string>>();
+    private int selectedType;
+    private double target = 10;
+    private DateTime deadline = DateTime.Today.AddDays(30);
+    private string message = string.Empty;
+
+    protected override void OnInitialized()
+    {
+        user = Controllers.InformationService.CurrentPerson as BasicUser;
+        if (user == null)
+        {
+            Navigation.NavigateTo("");
+            return;
+        }
+
+        goalTypes = Controllers.Goals.GetGoalTypes();
+        selectedType = goalTypes.Count > 0 ? (int)goalTypes[0].Key : 0;
+    }
+
+    private void Save()
+    {
+        var result = Controllers.Goals.AddGoal(user!.Id, (GoalType)selectedType, target, deadline);
+        if (result.Success)
+        {
+            Navigation.NavigateTo("usuario");
+            return;
+        }
+
+        message = result.Message;
+    }
+}

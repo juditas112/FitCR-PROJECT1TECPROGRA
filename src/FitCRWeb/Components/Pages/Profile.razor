@@ -1,0 +1,89 @@
+@page "/usuario/perfil"
+@inject ControllerContainer Controllers
+@inject NavigationManager Navigation
+
+@* Perfil del usuario. El correo, el teléfono y la contraseña se pueden editar; el peso lo actualiza el entrenador en cada medición. *@
+<PageTitle>Fit.CR - Mi perfil</PageTitle>
+
+@if (user != null)
+{
+    <section class="card narrow">
+        <h1>Mi perfil</h1>
+
+        <table>
+            <tbody>
+                <tr><th>ID</th><td>@user.Id</td></tr>
+                <tr><th>Nombre</th><td>@user.Name @user.LastName</td></tr>
+                <tr><th>Fecha de nacimiento</th><td>@user.BirthDate.ToString("yyyy-MM-dd")</td></tr>
+                <tr><th>Edad</th><td>@user.Age años</td></tr>
+                <tr><th>Peso</th><td>@user.Weight kg</td></tr>
+                <tr><th>Estatura</th><td>@user.Height m</td></tr>
+                <tr><th>IMC</th><td>@user.Bmi</td></tr>
+                <tr><th>Entrenador</th><td>@trainerName</td></tr>
+            </tbody>
+        </table>
+
+        <form @onsubmit="Save">
+            <h2>Datos que puedes cambiar</h2>
+
+            <label>Correo <input type="email" @bind="email" /></label>
+            <label>Teléfono <input @bind="phone" /></label>
+            <label>Contraseña actual <input type="password" @bind="currentPassword" /></label>
+            <label>Contraseña nueva <input type="password" @bind="newPassword" /></label>
+            <p class="note">Deja la contraseña nueva vacía si no quieres cambiarla.</p>
+
+            @if (message.Length > 0)
+            {
+                <p class="msg @(saved ? "ok" : "error")">@message</p>
+            }
+
+            <div class="actions">
+                <button type="submit">Guardar cambios</button>
+                <a class="button secondary" href="usuario">Volver</a>
+            </div>
+        </form>
+    </section>
+}
+
+@code {
+    private BasicUser? user;
+    private string trainerName = "Sin entrenador";
+    private string email = string.Empty;
+    private string phone = string.Empty;
+    private string currentPassword = string.Empty;
+    private string newPassword = string.Empty;
+    private string message = string.Empty;
+    private bool saved;
+
+    protected override void OnInitialized()
+    {
+        user = Controllers.InformationService.CurrentPerson as BasicUser;
+        if (user == null)
+        {
+            Navigation.NavigateTo("");
+            return;
+        }
+
+        var trainer = Controllers.Users.GetTrainer(user.TrainerId);
+        if (trainer != null)
+        {
+            trainerName = $"{trainer.Name} {trainer.LastName}";
+        }
+
+        email = user.Email;
+        phone = user.Number.Digits.ToString();
+    }
+
+    private void Save()
+    {
+        var result = Controllers.Users.UpdateProfile(user!.Id, email, phone, currentPassword, newPassword);
+        saved = result.Success;
+        message = saved ? "Perfil actualizado." : result.Message;
+
+        if (saved)
+        {
+            currentPassword = string.Empty;
+            newPassword = string.Empty;
+        }
+    }
+}

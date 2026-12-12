@@ -20,3 +20,4 @@ h2 { font-size: 1.1rem; margin-top: 20px; }
 .tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 16px 0 8px; }
 button.tab { background: #fff; color: #1a1a1a; border-color: #999; }
 button.tab.active { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
+.note { font-size: 0.85rem; color: #555; }

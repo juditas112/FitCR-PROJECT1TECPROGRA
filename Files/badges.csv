@@ -23,10 +23,7 @@ B021,U038,0,Meta de musculatura cumplida,2026-11-04
 B022,U039,0,Meta de visitas cumplida,2026-11-09
 B023,U041,0,Meta de grasa cumplida,2026-11-09
 B024,U042,0,Meta de grasa cumplida,2026-11-13
-B025,U035,1,Top 10 con menos visitas,2026-11-13
-B026,U036,1,Top 10 con menos visitas,2026-11-13
 B029,U034,1,Top 10 con menos visitas,2026-11-13
-B032,U037,1,Top 10 con menos visitas,2026-11-13
 B035,U014,0,Constancia en el gimnasio,2026-11-13
 B036,U025,0,Constancia en el gimnasio,2026-11-13
 B037,U003,0,Constancia en el gimnasio,2026-11-13
@@ -106,3 +103,7 @@ B117,U035,1,Sin agregar progreso,2026-12-10
 B118,U045,1,Sin agregar progreso,2026-12-10
 B119,U047,1,Sin agregar progreso,2026-12-10
 B120,U002,0,Meta de grasa cumplida,2026-12-10
+B121,U019,1,Top 10 con menos visitas,2026-12-11
+B122,U021,1,Top 10 con menos visitas,2026-12-11
+B123,U026,1,Top 10 con menos visitas,2026-12-11
+B124,U002,0,Meta de musculatura cumplida,2026-12-11

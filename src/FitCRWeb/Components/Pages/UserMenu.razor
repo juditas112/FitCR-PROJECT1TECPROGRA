@@ -12,6 +12,8 @@
         <h1>@user.Name @user.LastName</h1>
         <div class="actions">
             <button type="button" @onclick="RegisterVisit">Registrar visita</button>
+            <button type="button" @onclick="GoToGoal">Nueva meta</button>
+            <button type="button" @onclick="GoToProfile">Mi perfil</button>
             <button type="button" class="secondary" @onclick="SignOut">Cerrar sesión</button>
         </div>
 
@@ -229,6 +231,16 @@
         messageOk = result.Success;
         message = result.Message;
         LoadData();
+    }
+
+    private void GoToGoal()
+    {
+        Navigation.NavigateTo("usuario/meta");
+    }
+
+    private void GoToProfile()
+    {
+        Navigation.NavigateTo("usuario/perfil");
     }
 
     private void SignOut()
