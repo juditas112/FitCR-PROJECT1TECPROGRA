@@ -13,7 +13,7 @@
         <label>Correo <input type="email" @bind="email" /></label>
         <label>Teléfono <input @bind="phone" /></label>
         <label>Usuario <input @bind="username" /></label>
-        <label>Contraseña <input type="password" @bind="password" /></label>
+        <label>Contraseña <PasswordInput @bind-Value="password" Autocomplete="new-password" /></label>
         <label>Fecha de nacimiento <input type="date" @bind="birthDate" /></label>
         <label>Peso (kg) <input type="number" step="0.1" @bind="weight" /></label>
         <label>Estatura (m) <input type="number" step="0.01" @bind="height" /></label>

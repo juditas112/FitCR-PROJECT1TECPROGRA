@@ -11,7 +11,7 @@ namespace FitCRController
         public ControllerContainer(IDataHandler dataHandler)
         {
             this.InformationService = new InformationService(dataHandler);
-            this.Notifications = new NotificationController(this.InformationService, new ITrainerNotificationStrategy[] { new ExpiringRoutineStrategy(), new MeasurementDueStrategy() });
+            this.Notifications = new NotificationController(this.InformationService, new ITrainerNotificationStrategy[] { new ExpiringRoutineStrategy(), new MeasurementDueStrategy() }, new IUserNotificationStrategy[] { new PaymentDueStrategy() });
             this.Badges = new BadgeController(this.InformationService, this.Notifications, new IShameBadgeStrategy[] { new FewVisitsStrategy(), new NoProgressStrategy(), new MissedGoalStrategy() });
             this.Goals = new GoalController(this.InformationService, this.Badges, new IGoalStrategy[] { new MuscleGoalStrategy(), new FatGoalStrategy(), new VisitsGoalStrategy() });
             this.Login = new LoginController(this.InformationService);
@@ -21,6 +21,7 @@ namespace FitCRController
             this.Measurements = new MeasurementController(this.InformationService, this.Goals);
             this.Statistics = new StatisticsController(this.InformationService);
             this.GymClasses = new GymClassController(this.InformationService);
+            this.Payments = new PaymentController(this.InformationService, this.Notifications);
         }
 
         /// <summary>Datos que comparten todos los controladores.</summary>
@@ -55,5 +56,8 @@ namespace FitCRController
 
         /// <summary>Controlador de las clases del gimnasio.</summary>
         public GymClassController GymClasses { get; }
+
+        /// <summary>Controlador de las mensualidades y las facturas.</summary>
+        public PaymentController Payments { get; }
     }
 }

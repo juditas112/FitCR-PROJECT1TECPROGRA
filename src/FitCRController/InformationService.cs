@@ -13,6 +13,8 @@ namespace FitCRController
             this.DataHandler = dataHandler;
             this.Users = this.Load<BasicUser>();
             this.Trainers = this.Load<Trainer>();
+            this.Administrators = this.Load<Administrator>();
+            this.Payments = this.Load<Payment>();
             this.GymClasses = this.Load<GymClass>();
             this.Routines = this.Load<Routine>();
             this.Exercises = this.Load<Exercise>();
@@ -35,6 +37,12 @@ namespace FitCRController
 
         /// <summary>Lista de usuarios.</summary>
         public List<BasicUser> Users { get; set; }
+
+        /// <summary>Lista de administradores.</summary>
+        public List<Administrator> Administrators { get; set; }
+
+        /// <summary>Lista de cobros de mensualidades.</summary>
+        public List<Payment> Payments { get; set; }
 
         /// <summary>Lista de entrenadores.</summary>
         public List<Trainer> Trainers { get; set; }

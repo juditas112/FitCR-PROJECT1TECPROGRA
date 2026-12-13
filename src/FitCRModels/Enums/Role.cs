@@ -7,6 +7,9 @@ namespace FitCRModels.Enums
         BasicUser = 0,
 
         /// <summary>Entrenador que atiende a los usuarios.</summary>
-        Trainer = 1
+        Trainer = 1,
+
+        /// <summary>Administrador que cobra las mensualidades y da mantenimiento a los usuarios.</summary>
+        Admin = 2
     }
 }

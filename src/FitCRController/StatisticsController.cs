@@ -23,10 +23,10 @@ namespace FitCRController
         {
             if (this.InformationService.CurrentPerson?.Role != Role.BasicUser)
             {
-                return OperationResult.Fail("The statistics are only for the basic user.");
+                return OperationResult.Fail("Las estadísticas son solo para el usuario básico.");
             }
 
-            return from.Date > to.Date ? OperationResult.Fail("The first date cannot be after the last date.") : OperationResult.Ok(string.Empty);
+            return from.Date > to.Date ? OperationResult.Fail("La fecha inicial no puede ser posterior a la fecha final.") : OperationResult.Ok(string.Empty);
         }
 
         /// <summary>Calcula cómo cambiaron el peso, la grasa y la masa muscular de un usuario en un rango de fechas. Los cambios son cero si hay menos de dos mediciones.</summary>

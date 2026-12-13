@@ -45,7 +45,7 @@ namespace FitCRController
             var user = this.InformationService.Users.FirstOrDefault(u => u.Id == userId);
             if (user == null)
             {
-                return OperationResult.Fail("The user does not exist.");
+                return OperationResult.Fail("El usuario no existe.");
             }
 
             var error = Validate(date, weight, bodyFat, muscleMass);
@@ -67,14 +67,14 @@ namespace FitCRController
             }
 
             this.goalController.EvaluateGoals(userId);
-            return OperationResult.Ok("Measurement added.", id);
+            return OperationResult.Ok("Medición agregada.", id);
         }
 
         private static string? Validate(DateTime date, double weight, double bodyFat, double muscleMass)
         {
             if (date.Date > DateTime.Today)
             {
-                return "The date of the measurement cannot be in the future.";
+                return "La fecha de la medición no puede ser futura.";
             }
 
             var weightError = Validation.WeightError(weight);
@@ -85,10 +85,10 @@ namespace FitCRController
 
             if (bodyFat < 2 || bodyFat > 70)
             {
-                return "The body fat must be between 2% and 70%.";
+                return "La grasa corporal debe estar entre 2% y 70%.";
             }
 
-            return muscleMass < 5 || muscleMass > 100 ? "The muscle mass must be between 5 and 100 kg." : null;
+            return muscleMass < 5 || muscleMass > 100 ? "La masa muscular debe estar entre 5 y 100 kg." : null;
         }
     }
 }

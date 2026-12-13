@@ -134,15 +134,34 @@
 
             case "Metas":
                 <table>
-                    <thead><tr><th>Meta</th><th>Valor</th><th>Fecha límite</th><th>Estado</th></tr></thead>
+                    <thead><tr><th>Meta a lograr</th><th>Tipo</th><th>Valor</th><th>Fecha límite</th><th>Estado</th></tr></thead>
                     <tbody>
                         @foreach (var g in goals)
                         {
                             <tr>
+                                <td>@(g.Description.Length > 0 ? g.Description : "-")</td>
                                 <td>@Controllers.Goals.GetGoalTypeName(g.GoalType)</td>
                                 <td>@g.TargetValue</td>
                                 <td>@FormatDate(g.Deadline)</td>
-                                <td>@(g.IsAchieved ? "Cumplida" : "Pendiente")</td>
+                                <td>@GetGoalState(g)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                break;
+
+            case "Pagos":
+                <table>
+                    <thead><tr><th>Mes</th><th>Monto</th><th>Vence</th><th>Estado</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var p in payments)
+                        {
+                            <tr>
+                                <td>@PaymentController.GetMonthName(p.Month)</td>
+                                <td>@Formatting.Colones(p.Amount)</td>
+                                <td>@FormatDate(p.DueDate)</td>
+                                <td>@(p.IsPaid ? "Pagado" : "Pendiente")</td>
+                                <td><a class="button secondary" href="factura/@p.Id">Ver factura</a></td>
                             </tr>
                         }
                     </tbody>
@@ -172,7 +191,7 @@
 
 @code {
     private static readonly CultureInfo spanish = new CultureInfo("es-CR");
-    private static readonly string[] tabNames = { "Notificaciones", "Visitas", "Últimas rutinas", "Mediciones", "Aumentos", "Insignias", "Metas", "Clases" };
+    private static readonly string[] tabNames = { "Notificaciones", "Visitas", "Últimas rutinas", "Mediciones", "Aumentos", "Insignias", "Metas", "Pagos", "Clases" };
 
     private BasicUser? user;
     private string tab = "Notificaciones";
@@ -187,6 +206,7 @@
     private List<RoutineIncrease> increases = new List<RoutineIncrease>();
     private List<Badge> badges = new List<Badge>();
     private List<Goal> goals = new List<Goal>();
+    private List<Payment> payments = new List<Payment>();
     private List<GymClass> classes = new List<GymClass>();
 
     protected override void OnInitialized()
@@ -199,7 +219,18 @@
         }
 
         Controllers.Badges.RefreshShameBadges();
+        Controllers.Notifications.GenerateUserNotifications(user.Id);
         LoadData();
+    }
+
+    private static string GetGoalState(Goal goal)
+    {
+        if (goal.IsAchieved)
+        {
+            return "Cumplida";
+        }
+
+        return goal.Deadline.Date < DateTime.Today ? "No cumplida" : "En proceso";
     }
 
     private static string FormatDate(DateTime date)
@@ -217,6 +248,7 @@
         increases = Controllers.Routines.GetIncreases(id);
         badges = Controllers.Badges.GetBadges(id);
         goals = Controllers.Goals.GetGoals(id);
+        payments = Controllers.Payments.GetPayments(id);
         classes = Controllers.GymClasses.GetClasses();
     }
 
@@ -243,10 +275,12 @@
     {
         Navigation.NavigateTo("usuario/perfil");
     }
+
     private void GoToStatistics()
     {
         Navigation.NavigateTo("usuario/estadisticas");
     }
+
     private void SignOut()
     {
         Controllers.Login.Logout();

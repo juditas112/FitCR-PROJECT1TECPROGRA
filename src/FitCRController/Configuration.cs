@@ -13,6 +13,8 @@ namespace FitCRController
         {
             { typeof(BasicUser), "users.csv" },
             { typeof(Trainer), "trainers.csv" },
+            { typeof(Administrator), "administrators.csv" },
+            { typeof(Payment), "payments.csv" },
             { typeof(GymClass), "gymclasses.csv" },
             { typeof(Routine), "routines.csv" },
             { typeof(Exercise), "exercises.csv" },

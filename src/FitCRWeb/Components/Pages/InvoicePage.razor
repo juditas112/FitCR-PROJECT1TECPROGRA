@@ -1,0 +1,69 @@
+@page "/factura/{PaymentId}"
+@inject ControllerContainer Controllers
+@inject NavigationManager Navigation
+
+@* Factura simple de una mensualidad. La puede ver el administrador o el usuario dueño del cobro. *@
+<PageTitle>Fit.CR - Factura</PageTitle>
+
+@if (invoice == null)
+{
+    <section class="card narrow">
+        <h1>Factura</h1>
+        <p>No se encontró la factura o no tienes permiso para verla.</p>
+        <div class="actions"><a class="button secondary" href="@backLink">Volver</a></div>
+    </section>
+}
+else
+{
+    <section class="card invoice">
+        <div class="invoice-head">
+            <h1>Fit.CR</h1>
+            <div class="invoice-number">
+                <strong>Factura @invoice.Number</strong><br />
+                Fecha: @Formatting.Date(invoice.IssueDate)
+            </div>
+        </div>
+
+        <p>
+            Cliente: @invoice.UserName (@invoice.UserId)<br />
+            Correo: @invoice.Email
+        </p>
+
+        <table>
+            <thead><tr><th>Concepto</th><th>Vence</th><th>Monto</th></tr></thead>
+            <tbody>
+                <tr><td>@invoice.Concept</td><td>@Formatting.Date(invoice.DueDate)</td><td>@Formatting.Colones(invoice.Amount)</td></tr>
+            </tbody>
+        </table>
+
+        <p class="invoice-total">Total: @Formatting.Colones(invoice.Amount)</p>
+        <p>Estado: @(invoice.IsPaid ? $"Pagada el {Formatting.Date(invoice.PaidDate!.Value)}" : "Pendiente de pago")</p>
+
+        <div class="actions no-print">
+            <button type="button" onclick="window.print()">Imprimir</button>
+            <a class="button secondary" href="@backLink">Volver</a>
+        </div>
+    </section>
+}
+
+@code {
+    private Invoice? invoice;
+    private string backLink = string.Empty;
+
+    /// <summary>Identificador del cobro del que se muestra la factura, viene de la dirección de la página.</summary>
+    [Parameter]
+    public string PaymentId { get; set; } = string.Empty;
+
+    protected override void OnInitialized()
+    {
+        var person = Controllers.InformationService.CurrentPerson;
+        if (person == null)
+        {
+            Navigation.NavigateTo("");
+            return;
+        }
+
+        backLink = person.Role == Role.Admin ? "admin" : "usuario";
+        invoice = Controllers.Payments.GetInvoice(PaymentId);
+    }
+}

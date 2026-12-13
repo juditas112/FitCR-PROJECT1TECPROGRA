@@ -1,0 +1,198 @@
+@page "/admin"
+@inject ControllerContainer Controllers
+@inject NavigationManager Navigation
+
+@* Menú del administrador: mantenimiento de usuarios (restablecer contraseña, activar y desactivar) y mensualidades (generar cobros, registrar pagos y ver facturas). *@
+<PageTitle>Fit.CR - Administrador</PageTitle>
+
+@if (admin != null)
+{
+    <section class="card">
+        <h1>@admin.Name @admin.LastName</h1>
+        <p class="note">Administrador | @pendingCount cobros pendientes</p>
+        <div class="actions">
+            <button type="button" class="secondary" @onclick="SignOut">Cerrar sesión</button>
+        </div>
+    </section>
+
+    <nav class="tabs">
+        @foreach (var name in tabNames)
+        {
+            <button type="button" class="@(name == tab ? "tab active" : "tab")" @onclick="() => ChangeTab(name)">@name</button>
+        }
+    </nav>
+
+    <section class="card">
+        @if (message.Length > 0)
+        {
+            <p class="msg @(messageOk ? "ok" : "error")">@message</p>
+        }
+
+        @if (tab == "Usuarios")
+        {
+            <label>Buscar por nombre o usuario <input @bind="search" @bind:event="oninput" /></label>
+
+            <table>
+                <thead><tr><th>ID</th><th>Nombre</th><th>Usuario</th><th>Estado</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var u in FilteredUsers())
+                    {
+                        <tr>
+                            <td>@u.Id</td>
+                            <td>@u.Name @u.LastName</td>
+                            <td>@u.Username</td>
+                            <td>@(u.IsActive ? "Activo" : "Desactivado")</td>
+                            <td>
+                                <button type="button" class="secondary" @onclick="() => ResetPassword(u.Id)">Restablecer contraseña</button>
+                                <button type="button" class="secondary" @onclick="() => ToggleActive(u)">@(u.IsActive ? "Desactivar" : "Activar")</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+        else
+        {
+            <form @onsubmit="GenerateCharges" class="filters">
+                <label>Mes a cobrar <input type="month" value="@monthText" @onchange="OnMonthChanged" /></label>
+                <label>Monto (colones) <input type="number" step="1" @bind="amount" /></label>
+                <button type="submit">Generar cobros</button>
+            </form>
+
+            <label>Mostrar
+                <select @bind="filter">
+                    <option value="pendientes">Pendientes</option>
+                    <option value="pagados">Pagados</option>
+                    <option value="todos">Todos</option>
+                </select>
+            </label>
+
+            <table>
+                <thead><tr><th>Cobro</th><th>Usuario</th><th>Mes</th><th>Monto</th><th>Vence</th><th>Estado</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var p in FilteredPayments())
+                    {
+                        <tr>
+                            <td>@p.Id</td>
+                            <td>@Controllers.Payments.GetUserName(p.UserId)</td>
+                            <td>@PaymentController.GetMonthName(p.Month)</td>
+                            <td>@Formatting.Colones(p.Amount)</td>
+                            <td>@Formatting.Date(p.DueDate)</td>
+                            <td>@GetState(p)</td>
+                            <td>
+                                @if (!p.IsPaid)
+                                {
+                                    <button type="button" class="secondary" @onclick="() => RegisterPayment(p.Id)">Registrar pago</button>
+                                }
+                                <a class="button secondary" href="factura/@p.Id">Ver factura</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <p class="note">Se muestran como máximo @MaxRows cobros.</p>
+        }
+    </section>
+}
+
+@code {
+    private const int MaxRows = 200;
+    private static readonly string[] tabNames = { "Usuarios", "Mensualidades" };
+
+    private Administrator? admin;
+    private string tab = "Usuarios";
+    private string search = string.Empty;
+    private string filter = "pendientes";
+    private string monthText = DateTime.Today.AddMonths(1).ToString("yyyy-MM");
+    private double amount = 25000;
+    private string message = string.Empty;
+    private bool messageOk;
+    private int pendingCount;
+
+    protected override void OnInitialized()
+    {
+        admin = Controllers.InformationService.CurrentPerson as Administrator;
+        if (admin == null)
+        {
+            Navigation.NavigateTo("");
+            return;
+        }
+
+        pendingCount = Controllers.Payments.GetAllPayments(true).Count;
+    }
+
+    private static string GetState(Payment payment)
+    {
+        if (payment.IsPaid)
+        {
+            return $"Pagado el {Formatting.Date(payment.PaidDate ?? payment.DueDate)}";
+        }
+
+        return payment.DueDate.Date < DateTime.Today ? "Vencido" : "Pendiente";
+    }
+
+    private void OnMonthChanged(ChangeEventArgs e)
+    {
+        monthText = e.Value?.ToString() ?? string.Empty;
+    }
+
+    private void ChangeTab(string name)
+    {
+        tab = name;
+        message = string.Empty;
+    }
+
+    private IEnumerable<BasicUser> FilteredUsers()
+    {
+        var text = search.Trim();
+        return Controllers.Users.GetAllUsers()
+            .Where(u => text.Length == 0 || $"{u.Name} {u.LastName}".Contains(text, StringComparison.OrdinalIgnoreCase) || u.Username.Contains(text, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private IEnumerable<Payment> FilteredPayments()
+    {
+        return Controllers.Payments.GetAllPayments(false)
+            .Where(p => filter == "todos" || (filter == "pagados" ? p.IsPaid : !p.IsPaid))
+            .Take(MaxRows);
+    }
+
+    private void ShowResult(OperationResult result)
+    {
+        messageOk = result.Success;
+        message = result.Message;
+        pendingCount = Controllers.Payments.GetAllPayments(true).Count;
+    }
+
+    private void ResetPassword(string userId)
+    {
+        ShowResult(Controllers.Users.ResetPassword(userId));
+    }
+
+    private void ToggleActive(BasicUser user)
+    {
+        ShowResult(Controllers.Users.SetActive(user.Id, !user.IsActive));
+    }
+
+    private void GenerateCharges()
+    {
+        if (!DateTime.TryParseExact(monthText, "yyyy-MM", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var month))
+        {
+            messageOk = false;
+            message = "Escoge el mes que quieres cobrar.";
+            return;
+        }
+
+        ShowResult(Controllers.Payments.GenerateCharges(month, amount));
+    }
+
+    private void RegisterPayment(string paymentId)
+    {
+        ShowResult(Controllers.Payments.RegisterPayment(paymentId));
+    }
+
+    private void SignOut()
+    {
+        Controllers.Login.Logout();
+        Navigation.NavigateTo("");
+    }
+}

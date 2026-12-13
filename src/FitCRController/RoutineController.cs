@@ -71,24 +71,24 @@ namespace FitCRController
 
             if (!this.InformationService.Trainers.Any(t => t.Id == trainerId))
             {
-                return OperationResult.Fail("The trainer does not exist.");
+                return OperationResult.Fail("El entrenador no existe.");
             }
 
             if (!this.InformationService.Users.Any(u => u.Id == userId))
             {
-                return OperationResult.Fail("The user does not exist.");
+                return OperationResult.Fail("El usuario no existe.");
             }
 
             if (endDate.Date < startDate.Date)
             {
-                return OperationResult.Fail("The end date cannot be before the start date.");
+                return OperationResult.Fail("La fecha final no puede ser anterior a la fecha de inicio.");
             }
 
             var id = IdGenerator.Next("R", this.InformationService.Routines.Select(r => r.Id), 3);
             this.InformationService.Routines.Add(new Routine(id, userId, trainerId, CsvFormat.Date(startDate), CsvFormat.Date(endDate)));
             this.InformationService.Save(this.InformationService.Routines);
             this.notificationController.Add(userId, "Nueva rutina agregada");
-            return OperationResult.Ok("Routine added.", id);
+            return OperationResult.Ok("Rutina agregada.", id);
         }
 
         /// <summary>Cambia las fechas de una rutina.</summary>
@@ -103,18 +103,18 @@ namespace FitCRController
             var routine = this.InformationService.Routines.FirstOrDefault(r => r.Id == routineId);
             if (routine == null)
             {
-                return OperationResult.Fail("The routine does not exist.");
+                return OperationResult.Fail("La rutina no existe.");
             }
 
             if (endDate.Date < startDate.Date)
             {
-                return OperationResult.Fail("The end date cannot be before the start date.");
+                return OperationResult.Fail("La fecha final no puede ser anterior a la fecha de inicio.");
             }
 
             routine.StartDate = startDate.Date;
             routine.EndDate = endDate.Date;
             this.InformationService.Save(this.InformationService.Routines);
-            return OperationResult.Ok("Routine updated.");
+            return OperationResult.Ok("Rutina actualizada.");
         }
 
         /// <summary>Elimina una rutina junto con sus ejercicios y sus aumentos.</summary>
@@ -128,7 +128,7 @@ namespace FitCRController
 
             if (this.InformationService.Routines.RemoveAll(r => r.Id == routineId) == 0)
             {
-                return OperationResult.Fail("The routine does not exist.");
+                return OperationResult.Fail("La rutina no existe.");
             }
 
             this.InformationService.Exercises.RemoveAll(e => e.RoutineId == routineId);
@@ -136,7 +136,7 @@ namespace FitCRController
             this.InformationService.Save(this.InformationService.Routines);
             this.InformationService.Save(this.InformationService.Exercises);
             this.InformationService.Save(this.InformationService.RoutineIncreases);
-            return OperationResult.Ok("Routine deleted.");
+            return OperationResult.Ok("Rutina eliminada.");
         }
 
         /// <summary>Agrega un ejercicio a una rutina. Si sale bien, el identificador del ejercicio nuevo viene en el resultado.</summary>
@@ -150,7 +150,7 @@ namespace FitCRController
 
             if (!this.InformationService.Routines.Any(r => r.Id == routineId))
             {
-                return OperationResult.Fail("The routine does not exist.");
+                return OperationResult.Fail("La rutina no existe.");
             }
 
             var error = ValidateExercise(name, sets, repetitions, weight);
@@ -162,7 +162,7 @@ namespace FitCRController
             var id = IdGenerator.Next("E", this.InformationService.Exercises.Select(e => e.Id), 4);
             this.InformationService.Exercises.Add(new Exercise(id, routineId, name.Trim(), CsvFormat.Number(sets), CsvFormat.Number(repetitions), CsvFormat.Number(weight)));
             this.InformationService.Save(this.InformationService.Exercises);
-            return OperationResult.Ok("Exercise added.", id);
+            return OperationResult.Ok("Ejercicio agregado.", id);
         }
 
         /// <summary>Cambia un ejercicio. Si el peso nuevo es mayor que el anterior, se registra el aumento.</summary>
@@ -177,7 +177,7 @@ namespace FitCRController
             var exercise = this.InformationService.Exercises.FirstOrDefault(e => e.Id == exerciseId);
             if (exercise == null)
             {
-                return OperationResult.Fail("The exercise does not exist.");
+                return OperationResult.Fail("El ejercicio no existe.");
             }
 
             var error = ValidateExercise(exercise.Name, sets, repetitions, weight);
@@ -195,7 +195,7 @@ namespace FitCRController
             exercise.Repetitions = repetitions;
             exercise.Weight = weight;
             this.InformationService.Save(this.InformationService.Exercises);
-            return OperationResult.Ok("Exercise updated.");
+            return OperationResult.Ok("Ejercicio actualizado.");
         }
 
         /// <summary>Elimina un ejercicio junto con sus aumentos.</summary>
@@ -209,28 +209,28 @@ namespace FitCRController
 
             if (this.InformationService.Exercises.RemoveAll(e => e.Id == exerciseId) == 0)
             {
-                return OperationResult.Fail("The exercise does not exist.");
+                return OperationResult.Fail("El ejercicio no existe.");
             }
 
             this.InformationService.RoutineIncreases.RemoveAll(i => i.ExerciseId == exerciseId);
             this.InformationService.Save(this.InformationService.Exercises);
             this.InformationService.Save(this.InformationService.RoutineIncreases);
-            return OperationResult.Ok("Exercise deleted.");
+            return OperationResult.Ok("Ejercicio eliminado.");
         }
 
         private static string? ValidateExercise(string name, int sets, int repetitions, double weight)
         {
             if (string.IsNullOrWhiteSpace(name) || Validation.HasComma(name))
             {
-                return "The name is required and cannot contain commas.";
+                return "El nombre es obligatorio y no puede tener comas.";
             }
 
             if (sets <= 0 || repetitions <= 0)
             {
-                return "The sets and the repetitions must be greater than zero.";
+                return "Las series y las repeticiones deben ser mayores que cero.";
             }
 
-            return weight < 0 ? "The weight cannot be negative." : null;
+            return weight < 0 ? "El peso no puede ser negativo." : null;
         }
 
         private void RecordIncrease(Exercise exercise, double newWeight)

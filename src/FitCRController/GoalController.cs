@@ -7,6 +7,8 @@ namespace FitCRController
     /// <summary>Controlador de las metas de los usuarios. Es el contexto del patrón Strategy: guarda las estrategias de metas por medio de la interfaz IGoalStrategy y les delega cómo se cumple cada tipo de meta.</summary>
     public class GoalController : BaseController
     {
+        private const int MaxDescriptionLength = 100;
+
         private readonly BadgeController badgeController;
         private readonly List<IGoalStrategy> strategies;
 
@@ -44,34 +46,51 @@ namespace FitCRController
             return this.GetStrategy(type)?.DisplayName ?? type.ToString();
         }
 
-        /// <summary>Agrega una meta para un usuario.</summary>
-        public OperationResult AddGoal(string userId, GoalType type, double targetValue, DateTime deadline)
+        /// <summary>Agrega una meta para un usuario. La meta se rechaza si con los datos actuales del usuario ya estaría cumplida.</summary>
+        /// <param name="userId">Identificador del usuario.</param>
+        /// <param name="type">Tipo de meta.</param>
+        /// <param name="targetValue">Número que se compara con las mediciones o las visitas para saber si se cumplió.</param>
+        /// <param name="deadline">Fecha límite, tiene que ser futura.</param>
+        /// <param name="description">Texto de la meta, por ejemplo "Subir 10 kg de músculo". Es opcional.</param>
+        /// <returns>El resultado de la operación con el identificador de la meta creada.</returns>
+        public OperationResult AddGoal(string userId, GoalType type, double targetValue, DateTime deadline, string description = "")
         {
             if (!this.InformationService.Users.Any(u => u.Id == userId))
             {
-                return OperationResult.Fail("The user does not exist.");
+                return OperationResult.Fail("El usuario no existe.");
             }
 
             if (this.GetStrategy(type) == null)
             {
-                return OperationResult.Fail("This type of goal is not available.");
+                return OperationResult.Fail("Este tipo de meta no está disponible.");
             }
 
             if (targetValue <= 0)
             {
-                return OperationResult.Fail("The goal value must be greater than zero.");
+                return OperationResult.Fail("El valor de la meta debe ser mayor que cero.");
             }
 
             if (deadline.Date <= DateTime.Today)
             {
-                return OperationResult.Fail("The deadline must be a future date.");
+                return OperationResult.Fail("La fecha límite debe ser una fecha futura.");
+            }
+
+            if (Validation.HasComma(description) || description.Length > MaxDescriptionLength)
+            {
+                return OperationResult.Fail($"La meta escrita no puede tener comas ni más de {MaxDescriptionLength} caracteres.");
             }
 
             var id = IdGenerator.Next("O", this.InformationService.Goals.Select(g => g.Id), 3);
-            this.InformationService.Goals.Add(new Goal(id, userId, CsvFormat.Code(type), CsvFormat.Number(targetValue), CsvFormat.Date(deadline), bool.FalseString));
+            var goal = new Goal(id, userId, CsvFormat.Code(type), CsvFormat.Number(targetValue), CsvFormat.Date(deadline), bool.FalseString, description.Trim());
+            if (this.IsReached(goal))
+            {
+                return OperationResult.Fail("Con tus datos actuales esa meta ya estaría cumplida. Escoge un valor más exigente.");
+            }
+
+            this.InformationService.Goals.Add(goal);
             this.InformationService.Save(this.InformationService.Goals);
             this.EvaluateGoals(userId);
-            return OperationResult.Ok("Goal added.", id);
+            return OperationResult.Ok("Meta agregada.", id);
         }
 
         /// <summary>Revisa las metas abiertas de un usuario. Marca las que se cumplieron y da su insignia. Devuelve las metas que se cumplieron en esta revisión.</summary>

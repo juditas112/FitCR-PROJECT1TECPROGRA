@@ -1,0 +1,13 @@
+.invoice { max-width: 640px; margin: 0 auto; }
+.invoice-head { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #1a1a1a; margin-bottom: 12px; }
+.invoice-head h1 { margin-bottom: 8px; }
+.invoice-number { text-align: right; }
+.invoice-total { font-size: 1.2rem; font-weight: 600; text-align: right; }
+@media print {
+    .top, .no-print { display: none !important; }
+    body { background: #fff; }
+    .card { border: none; }
+}
+td button, td a.button { display: inline-block; white-space: nowrap; margin: 2px 4px 2px 0; padding: 5px 10px; font-size: 0.85rem; line-height: 1.3; vertical-align: middle; }
+td:last-child { white-space: nowrap; }
+.card { overflow-x: auto; }

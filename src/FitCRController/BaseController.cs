@@ -15,13 +15,22 @@ namespace FitCRController
         /// <summary>Servicio con las listas de datos y la persona que inició sesión.</summary>
         public InformationService InformationService { get; set; }
 
+        /// <summary>Revisa que quien inició sesión sea un administrador.</summary>
+        /// <returns>Un resultado fallido si no lo es, o null si la operación puede continuar.</returns>
+        protected OperationResult? EnsureAdmin()
+        {
+            return this.InformationService.CurrentPerson?.Role == Role.Admin
+                ? null
+                : OperationResult.Fail("Solo un administrador puede hacer esta operación.");
+        }
+
         /// <summary>Revisa que quien inició sesión sea un entrenador.</summary>
         /// <returns>Un resultado fallido si no lo es, o null si la operación puede continuar.</returns>
         protected OperationResult? EnsureTrainer()
         {
             return this.InformationService.CurrentPerson?.Role == Role.Trainer
                 ? null
-                : OperationResult.Fail("Only a trainer can do this operation.");
+                : OperationResult.Fail("Solo un entrenador puede hacer esta operación.");
         }
     }
 }

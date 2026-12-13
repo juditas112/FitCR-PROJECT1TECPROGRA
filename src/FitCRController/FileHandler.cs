@@ -19,7 +19,7 @@ namespace FitCRController
 
             if (string.IsNullOrWhiteSpace(filename) || !File.Exists(filename))
             {
-                this.Errors.Add($"The file '{filename}' was not found.");
+                this.Errors.Add($"No se encontró el archivo '{filename}'.");
                 return data;
             }
 
@@ -30,7 +30,7 @@ namespace FitCRController
             }
             catch (IOException)
             {
-                this.Errors.Add($"The file '{Path.GetFileName(filename)}' could not be opened.");
+                this.Errors.Add($"No se pudo abrir el archivo '{Path.GetFileName(filename)}'.");
                 return data;
             }
 
@@ -48,7 +48,7 @@ namespace FitCRController
                 }
                 catch (Exception ex) when (ex is TargetInvocationException || ex is MissingMethodException)
                 {
-                    this.Errors.Add($"Line {i + 1} of '{Path.GetFileName(filename)}' could not be read.");
+                    this.Errors.Add($"No se pudo leer la línea {i + 1} del archivo '{Path.GetFileName(filename)}'.");
                 }
             }
 

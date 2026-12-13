@@ -21,3 +21,7 @@ h2 { font-size: 1.1rem; margin-top: 20px; }
 button.tab { background: #fff; color: #1a1a1a; border-color: #999; }
 button.tab.active { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
 .note { font-size: 0.85rem; color: #555; }
+.password-field { position: relative; margin-top: 4px; }
+.password-field input { margin-top: 0; padding-right: 40px; }
+button.eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); padding: 4px; background: transparent; color: #1a1a1a; border: none; line-height: 0; }
+select { display: block; width: 100%; margin-top: 4px; padding: 7px 9px; border: 1px solid #999; border-radius: 4px; font-size: 1rem; background: #fff; }

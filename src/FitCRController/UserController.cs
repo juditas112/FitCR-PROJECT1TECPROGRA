@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Security.Cryptography;
 using FitCRModels;
 using FitCRModels.Enums;
 
@@ -58,7 +60,7 @@ namespace FitCRController
 
             this.InformationService.Save(this.InformationService.Users);
             this.notificationController.Add(id, "Bienvenido a Fit.CR. Ya puedes empezar a registrar tus visitas.");
-            return OperationResult.Ok("User registered.", id);
+            return OperationResult.Ok("Usuario registrado.", id);
         }
 
         /// <summary>Actualiza el correo, el teléfono y, si se da una nueva, la contraseña del usuario que tiene la sesión iniciada.</summary>
@@ -73,7 +75,7 @@ namespace FitCRController
             var user = this.GetUser(userId);
             if (user == null || this.InformationService.CurrentPerson?.Id != userId)
             {
-                return OperationResult.Fail("You can only edit your own profile.");
+                return OperationResult.Fail("Solo puedes editar tu propio perfil.");
             }
 
             var error = this.ValidateProfile(user, email, number, currentPassword, newPassword);
@@ -90,7 +92,7 @@ namespace FitCRController
             }
 
             this.InformationService.Save(this.InformationService.Users);
-            return OperationResult.Ok("Profile updated.");
+            return OperationResult.Ok("Perfil actualizado.");
         }
 
         /// <summary>Busca un usuario por su identificador.</summary>
@@ -107,6 +109,63 @@ namespace FitCRController
         public Trainer? GetTrainer(string trainerId)
         {
             return this.InformationService.Trainers.FirstOrDefault(t => t.Id == trainerId);
+        }
+
+        /// <summary>Obtiene todos los usuarios del gimnasio, ordenados por nombre.</summary>
+        /// <returns>La lista de usuarios.</returns>
+        public List<BasicUser> GetAllUsers()
+        {
+            return this.InformationService.Users
+                .OrderBy(u => u.Name)
+                .ThenBy(u => u.LastName)
+                .ToList();
+        }
+
+        /// <summary>Restablece la contraseña de un usuario con una temporal. Solo lo puede hacer un administrador.</summary>
+        /// <param name="userId">Identificador del usuario.</param>
+        /// <returns>El resultado de la operación. La contraseña temporal viene en el identificador del resultado.</returns>
+        public OperationResult ResetPassword(string userId)
+        {
+            var notAllowed = this.EnsureAdmin();
+            if (notAllowed != null)
+            {
+                return notAllowed;
+            }
+
+            var user = this.GetUser(userId);
+            if (user == null)
+            {
+                return OperationResult.Fail("El usuario no existe.");
+            }
+
+            var temporary = "Fit" + RandomNumberGenerator.GetInt32(1000, 10000).ToString(CultureInfo.InvariantCulture);
+            user.Password = temporary;
+            this.InformationService.Save(this.InformationService.Users);
+            this.notificationController.Add(userId, "Un administrador restableció tu contraseña. Cámbiala desde Mi perfil.");
+            return OperationResult.Ok($"Contraseña temporal de {user.Name}: {temporary}", temporary);
+        }
+
+        /// <summary>Activa o desactiva la cuenta de un usuario. Una cuenta desactivada no puede iniciar sesión ni recibe cobros nuevos. Solo lo puede hacer un administrador.</summary>
+        /// <param name="userId">Identificador del usuario.</param>
+        /// <param name="isActive">True para activar la cuenta, false para desactivarla.</param>
+        /// <returns>El resultado de la operación.</returns>
+        public OperationResult SetActive(string userId, bool isActive)
+        {
+            var notAllowed = this.EnsureAdmin();
+            if (notAllowed != null)
+            {
+                return notAllowed;
+            }
+
+            var user = this.GetUser(userId);
+            if (user == null)
+            {
+                return OperationResult.Fail("El usuario no existe.");
+            }
+
+            user.IsActive = isActive;
+            this.InformationService.Save(this.InformationService.Users);
+            return OperationResult.Ok(isActive ? "Cuenta activada." : "Cuenta desactivada.");
         }
 
         /// <summary>Obtiene los usuarios que atiende un entrenador, ordenados por nombre.</summary>
@@ -152,7 +211,7 @@ namespace FitCRController
                 age--;
             }
 
-            return age < MinimumAge || age > MaximumAge ? $"The age must be between {MinimumAge} and {MaximumAge} years." : null;
+            return age < MinimumAge || age > MaximumAge ? $"La edad debe estar entre {MinimumAge} y {MaximumAge} años." : null;
         }
 
         private string? ValidateRegistration(string name, string lastName, string email, string number, string username, string password, DateTime birthDate)
@@ -160,64 +219,64 @@ namespace FitCRController
             var texts = new[] { name, lastName, email, number, username, password };
             if (texts.Any(string.IsNullOrWhiteSpace))
             {
-                return "All the fields are required.";
+                return "Todos los campos son obligatorios.";
             }
 
             if (Validation.HasComma(texts))
             {
-                return "The fields cannot contain commas.";
+                return "Los campos no pueden tener comas.";
             }
 
             if (!IsValidEmail(email))
             {
-                return "The email is not valid.";
+                return "El correo no es válido.";
             }
 
             if (username.Trim().Length < 3 || username.Contains(' '))
             {
-                return "The username needs at least 3 characters and no spaces.";
+                return "El nombre de usuario necesita al menos 3 caracteres y no puede tener espacios.";
             }
 
             if (password.Length < 4)
             {
-                return "The password needs at least 4 characters.";
+                return "La contraseña necesita al menos 4 caracteres.";
             }
 
             if (this.UsernameExists(username.Trim()))
             {
-                return "The username is already taken.";
+                return "Ese nombre de usuario ya está en uso.";
             }
 
-            return IsValidNumber(number) ? ValidateAge(birthDate) : "The phone number is not valid.";
+            return IsValidNumber(number) ? ValidateAge(birthDate) : "El teléfono no es válido.";
         }
 
         private string? ValidateProfile(BasicUser user, string email, string number, string currentPassword, string newPassword)
         {
             if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(number))
             {
-                return "The email and the phone number are required.";
+                return "El correo y el teléfono son obligatorios.";
             }
 
             if (Validation.HasComma(email, number, newPassword))
             {
-                return "The fields cannot contain commas.";
+                return "Los campos no pueden tener comas.";
             }
 
             if (!IsValidEmail(email))
             {
-                return "The email is not valid.";
+                return "El correo no es válido.";
             }
 
             var emailTaken = this.InformationService.Users.Any(u => u.Id != user.Id && u.Email.Equals(email.Trim(), StringComparison.OrdinalIgnoreCase)) ||
                              this.InformationService.Trainers.Any(t => t.Email.Equals(email.Trim(), StringComparison.OrdinalIgnoreCase));
             if (emailTaken)
             {
-                return "The email is already used by another person.";
+                return "Ese correo ya lo usa otra persona.";
             }
 
             if (!IsValidNumber(number.Trim()))
             {
-                return "The phone number is not valid.";
+                return "El teléfono no es válido.";
             }
 
             if (string.IsNullOrEmpty(newPassword))
@@ -227,10 +286,15 @@ namespace FitCRController
 
             if (user.Password != currentPassword)
             {
-                return "The current password is not correct.";
+                return "La contraseña actual no es correcta.";
             }
 
-            return newPassword.Length < 4 ? "The password needs at least 4 characters." : null;
+            if (newPassword == currentPassword)
+            {
+                return "La contraseña nueva no puede ser igual a la actual.";
+            }
+
+            return newPassword.Length < 4 ? "La contraseña necesita al menos 4 caracteres." : null;
         }
 
         private bool UsernameExists(string username)

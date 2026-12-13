@@ -28,8 +28,8 @@
 
             <label>Correo <input type="email" @bind="email" /></label>
             <label>Teléfono <input @bind="phone" /></label>
-            <label>Contraseña actual <input type="password" @bind="currentPassword" /></label>
-            <label>Contraseña nueva <input type="password" @bind="newPassword" /></label>
+            <label>Contraseña actual <PasswordInput @bind-Value="currentPassword" Autocomplete="current-password" /></label>
+            <label>Contraseña nueva <PasswordInput @bind-Value="newPassword" Autocomplete="new-password" /></label>
             <p class="note">Deja la contraseña nueva vacía si no quieres cambiarla.</p>
 
             @if (message.Length > 0)

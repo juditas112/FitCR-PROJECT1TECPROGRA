@@ -14,7 +14,7 @@
         </label>
 
         <label>Contraseña
-            <input type="password" @bind="password" autocomplete="current-password" />
+            <PasswordInput @bind-Value="password" Autocomplete="current-password" />
         </label>
 
         @if (error.Length > 0)
@@ -38,11 +38,16 @@
     {
         if (!Controllers.Login.Login(username, password))
         {
-            error = "Usuario o contraseña incorrectos.";
+            error = Controllers.Login.LastError;
             return;
         }
 
         var role = Controllers.InformationService.CurrentPerson?.Role;
-        Navigation.NavigateTo(role == Role.Trainer ? "entrenador" : "usuario");
+        Navigation.NavigateTo(role switch
+        {
+            Role.Trainer => "entrenador",
+            Role.Admin => "admin",
+            _ => "usuario",
+        });
     }
 }

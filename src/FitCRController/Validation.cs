@@ -8,7 +8,7 @@ namespace FitCRController
         /// <returns>El mensaje de error, o null si es válido.</returns>
         public static string? WeightError(double weight)
         {
-            return weight < 20 || weight > 300 ? "The weight must be between 20 and 300 kg." : null;
+            return weight < 20 || weight > 300 ? "El peso debe estar entre 20 y 300 kg." : null;
         }
 
         /// <summary>Valida que la estatura esté en un rango razonable.</summary>
@@ -16,7 +16,7 @@ namespace FitCRController
         /// <returns>El mensaje de error, o null si es válida.</returns>
         public static string? HeightError(double height)
         {
-            return height < 1.0 || height > 2.5 ? "The height must be between 1.0 and 2.5 meters." : null;
+            return height < 1.0 || height > 2.5 ? "La estatura debe estar entre 1.0 y 2.5 metros." : null;
         }
 
         /// <summary>Revisa si algún texto tiene una coma, porque rompería el formato del archivo csv.</summary>

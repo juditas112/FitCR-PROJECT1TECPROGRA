@@ -20,9 +20,14 @@
                 </select>
             </label>
 
-            <label>Valor a lograr
+            <label>Meta a lograr
+                <input @bind="description" maxlength="100" placeholder="Por ejemplo: subir 10 kg de músculo" />
+            </label>
+
+            <label>Valor para medir la meta
                 <input type="number" step="0.1" @bind="target" />
             </label>
+            <p class="note">El número se compara con tus mediciones o tus visitas para saber cuándo cumpliste la meta. Por ejemplo, la musculatura en kg que quieres tener.</p>
 
             <label>Fecha límite
                 <input type="date" @bind="deadline" />
@@ -45,6 +50,7 @@
     private BasicUser? user;
     private List<KeyValuePair<GoalType, string>> goalTypes = new List<KeyValuePair<GoalType, string>>();
     private int selectedType;
+    private string description = string.Empty;
     private double target = 10;
     private DateTime deadline = DateTime.Today.AddDays(30);
     private string message = string.Empty;
@@ -64,7 +70,7 @@
 
     private void Save()
     {
-        var result = Controllers.Goals.AddGoal(user!.Id, (GoalType)selectedType, target, deadline);
+        var result = Controllers.Goals.AddGoal(user!.Id, (GoalType)selectedType, target, deadline, description);
         if (result.Success)
         {
             Navigation.NavigateTo("usuario");

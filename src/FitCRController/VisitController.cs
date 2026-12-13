@@ -43,14 +43,14 @@ namespace FitCRController
         {
             if (!this.InformationService.Users.Any(u => u.Id == userId))
             {
-                return OperationResult.Fail("The user does not exist.");
+                return OperationResult.Fail("El usuario no existe.");
             }
 
             var now = DateTime.Now;
             var today = now.Date;
             if (this.InformationService.Visits.Any(v => v.UserId == userId && v.Date.Date == today))
             {
-                return OperationResult.Fail("The visit of today was already registered.");
+                return OperationResult.Fail("La visita de hoy ya fue registrada.");
             }
 
             var id = IdGenerator.Next("V", this.InformationService.Visits.Select(v => v.Id), 4);
@@ -60,7 +60,7 @@ namespace FitCRController
             this.NotifyRestIfNeeded(userId, today);
             this.goalController.EvaluateGoals(userId);
             this.badgeController.RefreshShameBadges();
-            return OperationResult.Ok("Visit registered.", id);
+            return OperationResult.Ok("Visita registrada.", id);
         }
 
         private void NotifyRestIfNeeded(string userId, DateTime today)
